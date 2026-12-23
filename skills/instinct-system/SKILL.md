@@ -7,6 +7,7 @@ description: >
   "don't do that again", "learn conventions", "gotcha". Do NOT use for session
   done/pending state (use wrap-up) or fixing code to match rules (use
   code-review or de-sloppify).
+disable-model-invocation: true
 ---
 
 # Instinct System

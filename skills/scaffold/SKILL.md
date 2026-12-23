@@ -52,7 +52,7 @@ Confirm before generating (skip what the plan already answers):
 
 ### Step 3: Learn conventions
 
-Use the `instinct-system` skill and Roslyn MCP tools (`find_symbol`, `get_file_outline`) on one existing feature folder:
+Use the Roslyn MCP tools (`find_symbol`, `get_file_outline`) on one existing feature folder:
 
 - Naming (`*Endpoint`, `*Handler`, `*Request`, `*RequestValidator`, `*Response`)
 - How handlers report errors (`Problems.*` codes, or an existing `Result<T>`)
@@ -89,7 +89,7 @@ Every scaffolded feature must satisfy all of these:
 - [ ] **CancellationToken**: on every async method and passed to every async call
 - [ ] **Tests**: success, permission refusal (403), validation refusal (400 `validation-failed`), each business rule code, and cross-tenant 404 for tenant-owned data
 
-For single-project VSA the same list applies minus the Contracts and module items. For Clean Architecture or DDD codebases, follow their error and dispatch conventions (for example `Result<T>` with Mediator) but keep the endpoint, validation, data, cancellation and test items.
+For single-project VSA the same list applies minus the Contracts and module items. For Clean Architecture or DDD codebases, follow their endpoint, repository, error and dispatch conventions (for example controllers, or `Result<T>` with Mediator) but keep the permission, validation, data, cancellation and test items.
 
 ### Step 6: Verify
 

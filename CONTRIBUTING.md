@@ -81,7 +81,7 @@ Rules in `.claude/rules/` are always-loaded conventions.
 - YAML frontmatter with `alwaysApply: true` and `description`
 - Maximum 100 lines (rules are always in context — every line costs tokens)
 - Prescriptive DO/DON'T format with brief rationale for each rule
-- All rules combined should stay under ~600 lines total (currently 8 rules, 233 lines)
+- All rules combined should stay under ~600 lines total (currently 8 rules, 225 lines)
 - After changing a rule, regenerate the Cursor copy: `python3 .github/scripts/generate_cursor_rules.py` (CI checks it is current)
 
 ### Roslyn MCP Server
@@ -104,18 +104,9 @@ dotnet test mcp/CWM.RoslynNavigator/CWM.RoslynNavigator.slnx
 
 ## Releasing
 
-The kit and the CWM.RoslynNavigator MCP server share one version number (since 0.15.0). It lives in five places, and `bump_version.py` updates all of them so they cannot drift; CI fails if they disagree:
+This fork does not cut releases or publish NuGet packages (ADR-009). The Claude manifests have no version, so every commit on `main` is an update for anyone who installed the plugin from it. Don't run `bump_version.py`; it expects those versions.
 
-```bash
-python3 .github/scripts/bump_version.py 0.16.0 --dry-run   # print the diff, write nothing
-python3 .github/scripts/bump_version.py 0.16.0             # apply it
-```
-
-It sets the version in `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` (`plugins[0].version`), `.kimi-plugin/plugin.json` and `mcp/CWM.RoslynNavigator/src/CWM.RoslynNavigator.csproj`, then moves everything under `## [Unreleased]` in `CHANGELOG.md` beneath a new `## [x.y.z] — YYYY-MM-DD` heading. It refuses an empty Unreleased section or a version that already has a heading.
-
-Merging the bump to `main` is the release. The `Publish to NuGet` workflow publishes the navigator, tags the commit `v<version>` and creates one GitHub release for both. It signs in to NuGet.org through Trusted Publishing, so there is no API key to rotate; the policy on nuget.org names this repository, `publish-nuget.yml` and the `nuget` environment, so renaming any of them breaks publishing. A release with no navigator changes still publishes a new navigator version; that is the cost of one version line, and it keeps "kit 0.x needs navigator 0.x" simple.
-
-Each release's CHANGELOG entry says which .NET, SDK and key package versions the content was checked against.
+The other version fields and the `CWM.RoslynNavigator` pin belong to upstream. They change only by merging an upstream release.
 
 ## Development Workflow
 

@@ -17,9 +17,9 @@ Targets EF Core 10 (LTS, supported until 2028-11-10). New-in-10 details, SQL out
 ## Core Principles
 
 1. **EF Core is the default ORM** — Use it unless you have a specific reason not to (extreme perf, legacy DB without FK constraints). See ADR-003.
-2. **DbContext is a unit of work** — Don't wrap it in another UoW or repository. It already is one.
+2. **DbContext is a unit of work** — In new code, use it directly. Where the codebase already has repositories, follow them and apply these query patterns inside them.
 3. **Reads are projections** — `.Select()` into DTOs. No tracking, no over-fetching, no N+1. If you must return entities from a read, add `AsNoTracking()`.
-4. **Writes are tracked entities or bulk `ExecuteUpdate`/`ExecuteDelete`** — Never load rows just to change one column.
+4. **Writes are tracked entities or bulk `ExecuteUpdate`/`ExecuteDelete`** — Don't load rows just to change one column, unless `SaveChanges` logic (audit, soft delete, domain events) must run.
 5. **Migrations are code** — Review them, test them, never auto-apply in production.
 
 ## Patterns
@@ -306,7 +306,7 @@ public sealed class GetOrderHandler(AppDbContext db)
 }
 ```
 
-When someone asks for a generic repository or unit of work, answer with the GOOD version and the reasons, then ask whether they still want the wrapper. Don't write it in the same reply: a wrapper built "as requested" gets copied everywhere.
+This applies to new code; never strip repositories from an existing codebase unasked. When someone asks to introduce a generic repository or unit of work, answer with the GOOD version and the reasons, then ask whether they still want the wrapper. Don't write it in the same reply: a wrapper built "as requested" gets copied everywhere.
 
 ### Don't Use Lazy Loading
 

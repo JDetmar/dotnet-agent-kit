@@ -69,7 +69,8 @@ Check whether callers handle changed return types and new error cases.
 
 ### Step 4: Architecture Compliance
 
-Verify dependency direction (Domain → nothing; Infrastructure → Application →
+Review against the repository's own architecture (CLAUDE.md, ADRs, neighbouring code),
+not the kit's default. Verify dependency direction (Domain → nothing; Infrastructure → Application →
 Domain) via `get_project_graph` and `detect_circular_dependencies`. Per
 architecture: VSA features don't cross-reference; Clean Architecture domain has
 zero project references; Modular Monolith modules communicate only via

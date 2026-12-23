@@ -103,7 +103,7 @@ Eleven of the 37 skills are workflow orchestrators (the slash commands). The 26 
 | **DevOps** | [docker](../skills/docker/SKILL.md), [ci-cd](../skills/ci-cd/SKILL.md), [aspire](../skills/aspire/SKILL.md) | Multi-stage builds, Dockerfile-less SDK publishing, GitHub Actions, Aspire orchestration |
 | **Console and desktop** | [console-cli](../skills/console-cli/SKILL.md), [desktop-mvvm](../skills/desktop-mvvm/SKILL.md), [native-aot](../skills/native-aot/SKILL.md) | System.CommandLine 2.x, exit codes and stdout/stderr discipline, CommunityToolkit.Mvvm, WPF and Avalonia, Native AOT and trimming |
 | **Cross-cutting** | [dependency-injection](../skills/dependency-injection/SKILL.md), [configuration](../skills/configuration/SKILL.md) | Keyed services, Options pattern, secrets management |
-| **Learning** | [instinct-system](../skills/instinct-system/SKILL.md) | Confidence-scored instincts, convention detection, correction capture. Operations (status, export, import) are modes of this skill: say "show instincts", "export instincts" or "import instincts" |
+| **Learning** | [instinct-system](../skills/instinct-system/SKILL.md) | Confidence-scored instincts, convention detection, correction capture. Operations (status, export, import) are modes of this skill, which only the user can start by typing `/instinct-system`: for example "show instincts", "export instincts" or "import instincts" |
 
 The workflow skills are [dotnet-init](../skills/dotnet-init/SKILL.md), [spec](../skills/spec/SKILL.md), [verify](../skills/verify/SKILL.md), [tdd](../skills/tdd/SKILL.md), [scaffold](../skills/scaffold/SKILL.md), [code-review](../skills/code-review/SKILL.md), [build-fix](../skills/build-fix/SKILL.md), [migrate](../skills/migrate/SKILL.md), [de-sloppify](../skills/de-sloppify/SKILL.md), [wrap-up](../skills/wrap-up/SKILL.md) and [doctor](../skills/doctor/SKILL.md). `dotnet-init`, `wrap-up` and `doctor` are slash-only: you type them, and their descriptions cost nothing per session. Each carries its methodology inline.
 
@@ -161,12 +161,12 @@ Benchmark method and per-question results: [A/B report](../mcp/CWM.RoslynNavigat
 
 ## Hooks and scripts
 
-Five hooks run automatically (declared in `hooks/hooks.json`). The rest are git pre-commit hooks and utilities. Setup and design notes: [hooks/README.md](../hooks/README.md).
+Four hooks run automatically (declared in `hooks/hooks.json`). The rest are git pre-commit hooks and utilities. Setup and design notes: [hooks/README.md](../hooks/README.md).
 
 | Script | Kind | What it does |
 |------|-------|-------------|
-| `session-start.sh` | Claude Code hook, SessionStart (startup, clear, compact) | In a .NET repo, adds the skill index and a digest of the 8 rules (about 1.5k tokens). Prints nothing elsewhere. `CWM_SESSION_CONTEXT=off` disables it |
-| `pre-bash-guard.sh` | Claude Code hook, PreToolUse (Bash) | Parses each command and blocks destructive ones (force push, `reset --hard`, `clean -f`, `rm -rf` outside build output) and machine-wide ones (`pkill`, `dotnet build-server shutdown`, deleting NuGet caches). A command that only mentions one, like a grep pattern or commit message, passes ([ADR-007](../knowledge/decisions/007-command-word-guard.md)) |
+| `session-start.sh` | Claude Code hook, SessionStart (startup, clear, compact) | In a .NET repo, adds the skill index and a digest of the 8 rules (about 1.8k tokens). Prints nothing elsewhere. `CWM_SESSION_CONTEXT=off` disables it |
+| `pre-bash-guard.sh` | Optional, not wired in this fork ([ADR-009](../knowledge/decisions/009-repository-first-fork.md)); PreToolUse (Bash) | Parses each command and blocks destructive ones (force push, `reset --hard`, `clean -f`, `rm -rf` outside build output) and machine-wide ones (`pkill`, `dotnet build-server shutdown`, deleting NuGet caches). A command that only mentions one, like a grep pattern or commit message, passes ([ADR-007](../knowledge/decisions/007-command-word-guard.md)) |
 | `post-edit-format.sh` + `stop-format.sh` | Claude Code hooks, PostToolUse (`*.cs`) and Stop | Queue each edited C# file, then format the turn's files once when Claude stops, with `dotnet format` or CSharpier when the repo uses it (`CWM_POST_EDIT_FORMAT=edit` formats per edit, `=off` disables it) |
 | `post-scaffold-restore.sh` | Claude Code hook, PostToolUse (`*.csproj`) | Runs `dotnet restore` after project file changes |
 | `post-edit-slop-guard.sh` | Claude Code hook, PostToolUse (`*.cs`) | Blocks shortcuts in the lines an edit adds: `#pragma warning disable` with no reason, `[Fact(Skip...)]`, `Assert.True(true)`, empty `catch { }`, `NotImplementedException` stubs. Old violations never block (`CWM_SLOP_GUARD=warn` reports only, `=off` disables it) |

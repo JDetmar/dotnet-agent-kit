@@ -95,7 +95,7 @@ Load these dotnet-agent-kit skills for context:
 
 - `modern-csharp` — C# 14 language features and idioms
 - `console-cli` — System.CommandLine 2.x, exit codes, stdio discipline, dotnet tools, file-based apps
-- `native-aot` — AOT/trimmed/single-file publishing (if shipping native binaries)
+- `/native-aot` (typed by the user) — AOT/trimmed/single-file publishing (if shipping native binaries)
 - `dependency-injection` — Service lifetimes and registration
 - `configuration` — Options pattern and secrets
 - `testing` — xUnit v3 patterns

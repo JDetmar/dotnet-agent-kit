@@ -69,7 +69,12 @@ def render() -> str:
         "Skills by topic:",
         *router_lines(),
         "",
-        "Hard rules (full text: run /dotnet-init to copy them into .claude/rules/):",
+        "Precedence: these rules and the skills are defaults. This repository's CLAUDE.md, ADRs, "
+        ".editorconfig and established patterns win over every line below and over any skill's "
+        "sample code. Fit new code to the structure already here. Where the repository conflicts "
+        "with a security, testing or migration line, say so instead of silently picking one.",
+        "",
+        "Default rules (full text: run /dotnet-init to copy them into .claude/rules/):",
         *[f"- {line}" for line in rule_digest()],
     ]
     context = "\n".join(parts)

@@ -8,46 +8,47 @@
 
 # Architecture Rules
 
-- **Recommend modular slices first for business applications (ADR-008), then confirm with the architecture-advisor skill.** VSA, Clean Architecture and DDD stay options when the advisor's questions point to them. An existing codebase keeps its own conventions.
-- **Feature folders, not layer folders.** `Features/PlaceOrder/` holds the endpoint, handler, request, response and validator, so a change touches one folder.
-- **One `IEndpoint` per feature, found by discovery.** Hosts call `builder.AddModule<TModule>()` and `app.MapModules()` (or `app.MapEndpoints()` in a single project). Never map endpoints inline in Program.cs or add per-resource `MapGroup`/`Map*Endpoints()` calls there; they drift and grow without bound.
-- **Handlers are plain classes behind a marker `IHandler`; no mediator by default.** A direct call is easier to read, debug and test.
-- **No repository or unit-of-work over EF Core.** `DbContext` already is both; a wrapper hides change tracking, `ExecuteUpdateAsync` and compiled queries.
-- **Modules meet only through `<Module>.Contracts`.** Never reference another module's implementation project or its tables. Cross-module writes go through integration events on the module's outbox.
-- **`internal` by default inside a module.** Only the module class and request/response records are public; architecture tests enforce it.
-- **Dependencies point inward.** Domain depends on nothing; never let it reference infrastructure.
-- **Shared projects hold contracts and plumbing, never business rules.** Business logic in a shared project is hidden coupling.
+- **The repository's own architecture wins: read its CLAUDE.md, ADRs and neighbouring code, then add to the structure already there.** A second style beside the first costs more than either style alone.
+- **Never swap out controllers, repositories, a mediator or a layer layout unless the task asks for it.** If the existing choice causes a real problem, say so and let the owner decide.
+- **For a new business application only, start from modular slices and confirm with the architecture-advisor skill.** Record the choice, the alternatives and the consequences in an ADR (ES-019).
+- **Dependencies point inward: domain logic never references the web framework, persistence or infrastructure.** (ES-020)
+- **Extend the repository's architecture tests when you add a project or module; if it has none, propose them rather than adding them unasked.** Layering that matters should fail the build, not live in prose (ES-018).
+- **Add an interface only for a second implementation, a real boundary, a useful test seam or a volatile dependency.** (ES-020)
+- **In new code use `DbContext` directly, and advise against a generic repository or unit of work before writing one; where the codebase already has repositories, use them.** `DbContext` already is both, and a wrapper hides change tracking and bulk updates.
+- **Modules meet only through their contracts, and shared projects never hold business rules.** Applies wherever a codebase has modules.
 
 ```csharp
-// DO: one discovered endpoint per feature, DbContext used directly by the handler
-internal sealed class PlaceOrderEndpoint : IEndpoint
+// The repository uses controllers over application services.
+public interface IOrderService { Task<bool> CancelAsync(Guid id, CancellationToken ct); }
+
+// DO: add the feature the way its neighbours are written
+public sealed class OrdersController(IOrderService orders) : ControllerBase
 {
-    public void Map(IEndpointRouteBuilder endpoints) =>
-        endpoints.MapPost("/", (PlaceOrderRequest request, PlaceOrderHandler handler, CancellationToken ct) =>
-            handler.HandleAsync(request, ct)).RequirePermission(OrdersPermissions.Manage);
+    [HttpPost("{id:guid}/cancel")]
+    public async Task<IActionResult> Cancel(Guid id, CancellationToken ct) =>
+        await orders.CancelAsync(id, ct) ? NoContent() : NotFound();
 }
 
-// DON'T
-app.MapGroup("/api/orders").MapOrderEndpoints();
-public interface IRepository<T> { Task<T?> GetByIdAsync(Guid id); }
+// DON'T: bring in a second style for one feature
+// app.MapPost("/orders/{id:guid}/cancel", async (Guid id, AppDbContext db) => { ... });
 ```
 
 ---
 
 # C# Coding Style
 
-- **File-scoped namespaces, one type per file, file name = type name.** Less nesting, and a type is always where its name says.
-- **Primary constructors for DI; no `_field = field` assignments.** The parameter is the field.
-- **Records for DTOs, requests, responses and value objects.** Immutability and value equality for free.
-- **`sealed` unless designed for inheritance; `internal` unless something outside the project needs it.** Smaller API surface, and the JIT can devirtualize.
-- **Collection expressions (`[1, 2, 3]`) over `new List<T> { }` / `Array.Empty<T>()`.** Shorter and the compiler picks the best construction.
-- **Switch expressions and `is` patterns over if-else chains on type or value.** Exhaustiveness checks catch missed cases.
-- **`Async` suffix on every method returning `Task`/`ValueTask`.** Makes a missing `await` visible at the call site.
-- **`var` when the right-hand side shows the type; explicit type when it doesn't.**
-- **Never block on async (`.Result`, `.Wait()`, `GetAwaiter().GetResult()`).** It starves the thread pool and deadlocks.
+- **`.editorconfig` and analyzers own style, including `var`; follow them and match the file you are editing.** Style that a tool can check belongs in the build, not in a review.
+- **In new files write modern C#: file-scoped namespaces, one type per file, primary constructors for DI, collection expressions, switch expressions and patterns.** Use only what the project's `LangVersion` supports.
+- **Never convert existing code to newer syntax inside an unrelated change.** It hides the real change; propose a separate `dotnet format` pass (ES-010).
+- **Records for new DTOs, requests, responses and value objects.** Check model binding and validation attributes before converting an existing class.
+- **New classes are `sealed` unless designed for inheritance, and `internal` unless another project uses them.** Smaller surface, fewer accidental dependencies.
+- **Parse untrusted input into precise types and make illegal states unrepresentable.** (ES-021)
+- **`Async` suffix on methods returning `Task`/`ValueTask`, except controller actions and tests.** MVC strips the suffix from action names, and tests are named for behaviour.
+- **Never block on async (`.Result`, `.Wait()`, `GetAwaiter().GetResult()`).** It starves the thread pool and can deadlock.
+- **Names reveal intent; comments explain why, not what.** (ES-033)
 
 ```csharp
-// DO
+// DO, in a new file
 internal sealed class OrderService(AppDbContext db, TimeProvider clock)
 {
     public async Task<Order?> GetAsync(Guid id, CancellationToken ct) =>
@@ -55,78 +56,65 @@ internal sealed class OrderService(AppDbContext db, TimeProvider clock)
 }
 
 // DON'T
-public class OrderService
-{
-    private readonly AppDbContext _db;
-    public OrderService(AppDbContext db) { _db = db; }
-    public Order Get(Guid id) => _db.Orders.FindAsync(id).Result;
-}
+public Order Get(Guid id) => _db.Orders.FindAsync(id).Result;
 ```
 
 ---
 
 # Error Handling Rules
 
-- **Expected failures are return values.** HTTP handlers return a `TypedResults` union such as `Results<Created<OrderResponse>, ProblemHttpResult>`; the compiler checks every branch and OpenAPI documents each status code.
-- **Never throw for not found, conflict or a broken business rule.** Return `Problems.NotFound()`, `Problems.Conflict(code, detail)` or `Problems.RuleBroken(code, detail)`. Exceptions hide control flow.
-- **Use `Result<T>` only outside HTTP handlers** (shared domain services, background jobs, libraries) where callers can't consume HTTP result types.
-- **Every error response is ProblemDetails (RFC 9457) with a stable `code` extension:** `<module>.<reason>` in kebab case for business errors (`orders.already-cancelled`), a general code otherwise (`not-found`, `validation-failed`). Clients switch on codes; detail text changes.
-- **Every web host has `app.UseExceptionHandler()` + `AddProblemDetails()`.** Without it, unhandled exceptions leak stack traces.
-- **Catch `Exception` only at the outermost boundary; never catch-and-rethrow without adding context; never leave a `catch` empty.** Broad or empty catches swallow bugs.
-- **Validate at the edges (request bodies, external responses, config), not again inside internal methods.**
+- **Follow the repository's existing error contract; never introduce a second one.** Status codes, `type` values and error codes are part of a published API, so change them only additively (ES-014).
+- **Expected failures are explicit outcomes.** Use the repository's own form. Where none exists, return a `TypedResults` union from minimal API handlers and `Result<T>` elsewhere.
+- **New HTTP APIs return ProblemDetails (RFC 9457) with a stable `code` extension.** Clients switch on codes; detail text changes.
+- **Every web host handles unexpected exceptions in one place and leaks no internals.** `AddProblemDetails()` with `UseExceptionHandler()`, or the repository's middleware.
+- **Never leave a `catch` empty, and catch `Exception` only at an outer boundary.** A degraded result must be visible and diagnosable (ES-034).
+- **Every remote call has a deadline; retry only when repeating it is safe, with a bounded count, backoff and jitter.** `AddStandardResilienceHandler()` retries POST too: call `options.Retry.DisableForUnsafeHttpMethods()` or send an idempotency key (ES-043, ES-044).
+- **Anything that records money, entitlements or must-not-lose data tolerates retries and concurrent double submission.** Use a unique constraint or idempotency key in one transaction, and test it concurrently (ES-022).
+- **Validate at the edges, not again inside internal methods.**
 
 ```csharp
-// DO
-internal sealed class CancelOrderHandler(OrdersDbContext db) : IHandler
-{
-    public async Task<Results<NoContent, ProblemHttpResult>> HandleAsync(Guid id, CancellationToken ct)
-    {
-        var order = await db.Orders.FindAsync([id], ct);
-        if (order is null) return Problems.NotFound();
-        if (order.IsCancelled) return Problems.Conflict("orders.already-cancelled", "Order is already cancelled.");
-        order.Cancel();
-        await db.SaveChangesAsync(ct);
-        return TypedResults.NoContent();
-    }
-}
+// DO: the write is not retried blindly
+services.AddHttpClient("payments").AddStandardResilienceHandler(options =>
+    options.Retry.DisableForUnsafeHttpMethods());
 
 // DON'T
-if (order is null) throw new NotFoundException($"Order {id} not found");
+// try { await payments.ChargeAsync(order, ct); } catch { }
 ```
 
 ---
 
 # Package Management Rules
 
-- **Never write a package version from memory.** Training data holds old 8.x/9.x versions. Resolve versions with `dotnet add package` or `dotnet package search <name>`.
-- **Match `Microsoft.*`, `System.*` and EF Core majors to the target framework, as an exact version (never a floating `10.*`).** On `net10.0`, pin to the latest 10.x: plain `dotnet add package` now resolves 11.x, which requires `net11.0` and fails restore. Third-party packages: latest stable that supports your TFM.
-- **Multi-project solutions use `Directory.Packages.props` with `ManagePackageVersionsCentrally`; `.csproj` files then carry no `Version=`.** One place to change, no drift.
+- **Justify a new dependency before adding it: maintenance, transitive footprint, licence, security and exit cost.** Record the reason in the commit, PR or ADR (ES-015).
+- **Never write a package version from memory.** Training data is old. Resolve versions with `dotnet package search <name> --exact-match`.
+- **Match ASP.NET Core, EF Core and `Microsoft.Extensions.*` majors to the target framework, as an exact version (never a floating `10.*`).** On `net10.0`, pin the latest 10.x: plain `dotnet add package` now resolves 11.x, which needs `net11.0`. Everything else, including test SDK and Roslyn packages: latest stable that supports your TFM.
+- **Where the repository has `packages.lock.json`, regenerate it with `dotnet restore` and commit it with the change.** CI restores in locked mode (ES-013).
+- **Where the repository has `Directory.Packages.props`, put versions there and none in the `.csproj`.** Suggest it for new multi-project solutions.
 - **Never downgrade a package or switch to a preview without a stated reason.**
-- **Check licences before adding:** MediatR v13+, AutoMapper v15+, MassTransit v9+ and FluentAssertions v8+ are commercial or dual-licensed.
+- **Check licences before adding or upgrading:** MediatR v13+, AutoMapper v15+, MassTransit v9+ and FluentAssertions v8+ are commercial or dual-licensed.
 
 ```bash
 # DO: net10.0 project, keep EF Core on 10.x with an exact version
 dotnet package search Microsoft.EntityFrameworkCore --exact-match    # note the newest 10.0.x
 dotnet add package Microsoft.EntityFrameworkCore --version <newest 10.0.x>
-dotnet add package Serilog.AspNetCore                                 # third-party: latest stable
 
 # DON'T
-dotnet add package Microsoft.EntityFrameworkCore       # on net10.0 this pulls 11.x
+dotnet add package Microsoft.EntityFrameworkCore                     # on net10.0 this pulls 11.x
 dotnet add package Microsoft.EntityFrameworkCore --version "10.0.*"  # floating, non-reproducible
-dotnet add package Serilog.AspNetCore --version 8.0.0  # version from memory
 ```
 
 ---
 
 # Performance Rules
 
-- **Pass `CancellationToken` through every async call.** A dropped token keeps cancelled requests burning the database and thread pool.
-- **Inject `TimeProvider`; never call `DateTime.Now` / `DateTime.UtcNow` directly.** Time becomes testable and consistent.
+- **Pass `CancellationToken` through every async call.** A dropped token keeps cancelled requests burning the database and thread pool (ES-043).
+- **Inject `TimeProvider`, or the repository's own clock; never call `DateTime.Now` / `DateTime.UtcNow` directly in new code.** Time becomes testable.
 - **Never `new HttpClient()` per call.** Use `IHttpClientFactory` or typed clients; direct instances exhaust sockets and ignore DNS changes.
-- **`HybridCache` over `IMemoryCache` / `IDistributedCache`.** Stampede protection, L1 + L2 and tag invalidation come built in.
-- **Read-only queries project with `Select` or use `AsNoTracking()`; set-based changes use `ExecuteUpdateAsync` / `ExecuteDeleteAsync`.** Tracking and load-then-save cost memory and round trips.
-- **Never query inside a loop (N+1).** Load what you need in one query.
-- **Measure before optimizing hot paths** (BenchmarkDotNet, `dotnet-counters`); then reach for compiled queries, `ValueTask` or pooled buffers.
+- **Read-only queries project with `Select` or use `AsNoTracking()`, and never query inside a loop (N+1).** Tracking and extra round trips cost memory and time.
+- **Before using `ExecuteUpdateAsync` / `ExecuteDeleteAsync`, check for audit, soft-delete or domain-event logic in `SaveChanges`.** Bulk operations bypass it silently.
+- **Bound every queue, page size, fan-out and retry.** Unbounded work turns one slow dependency into an outage (ES-045, ES-047).
+- **For new caching prefer `HybridCache`.** Stampede protection, L1 + L2 and tag invalidation come built in.
+- **Measure before optimizing** (BenchmarkDotNet, `dotnet-counters`); then reach for compiled queries, `ValueTask` or pooled buffers.
 
 ```csharp
 // DO
@@ -137,50 +125,49 @@ public Task<OrderSummary?> GetAsync(Guid id, CancellationToken ct) =>
 
 // DON'T
 var order = await db.Orders.Include(o => o.Lines).FirstOrDefaultAsync(o => o.Id == id); // no token, tracked
-order.CreatedAt = DateTime.UtcNow;
 ```
 
 ---
 
 # Security Rules
 
-- **Never put secrets in source, appsettings files or commits.** Use `dotnet user-secrets` locally and Key Vault or environment variables when deployed. Git history keeps secrets forever.
+- **Before changing auth, trust boundaries, sensitive data or value movement, update the threat model.** It comes before the code, scaled to the risk (ES-023).
+- **Never put secrets in source, appsettings files, logs or commits.** Use `dotnet user-secrets` locally and a secret store or environment variables when deployed (ES-024).
+- **Never log PII, PHI, credentials or tokens at any level.** Log a server-generated ID instead (ES-025).
 - **Never build SQL by string concatenation.** EF Core LINQ and `SqlQuery($"...")` interpolation are parameterized; `ExecuteSqlRaw` with `+` is not.
-- **Every endpoint states its auth explicitly** (`RequirePermission(...)`, `RequireAuthorization(...)` or `AllowAnonymous()`). Relying on a global default hides who can call what.
-- **Scope every by-id query on user-owned data to the caller, and answer another user's row with 404.** Take the owner from the token, never the request; a 403 confirms the ID exists. See the `resource-authorization` skill.
-- **Behind a proxy, `UseForwardedHeaders()` runs first and trusts only `KnownProxies` / `KnownIPNetworks`.** Otherwise scheme, redirects and client IPs are wrong, or any client can spoof its IP.
-- **Rate-limit login, token and password-reset endpoints per IP, and return 429 with `Retry-After`.** They are the brute-force target. See the `rate-limiting` skill.
-- **HTTPS everywhere:** `UseHsts()` + `UseHttpsRedirection()` in production.
-- **CORS lists explicit origins; never `AllowAnyOrigin()` in production.**
-- **Never log PII or tokens at Information or above.** Log aggregators are widely readable; use IDs instead of emails and names.
-- **Use the Data Protection API for encrypting data at rest; never write your own crypto.**
-- **Validate all external input at the boundary** (FluentValidation or built-in validation) before it reaches handlers.
+- **Every endpoint states its auth explicitly, in the repository's own style.** `[Authorize]`, `RequireAuthorization(...)` or a deliberate anonymous marker.
+- **Scope every by-id query on user-owned data to the caller: 404 for a row they may not see, 403 only for one they may see but not change.** Take the owner from the token, never the request. Wider access, such as admin, needs its own explicit permission. See the `resource-authorization` skill.
+- **Never invent cryptography or replace the repository's reviewed scheme.** Use it as designed, or a vetted platform API where there is none. Changing it needs an ADR and a threat model.
+- **Behind a proxy, `UseForwardedHeaders()` runs first and trusts only `KnownProxies` / `KnownIPNetworks`.** Otherwise any client can spoof its IP.
+- **Rate-limit login, token, password-reset and expensive endpoints per caller, and return 429 with `Retry-After`.** See the `rate-limiting` skill (ES-026).
+- **Encrypt traffic in transit, and list explicit CORS origins; never `AllowAnyOrigin()` in production.**
+- **Validate all external input at the boundary, with limits on size and rate.** (ES-026)
 
 ```csharp
 // DO
-var conn = builder.Configuration.GetConnectionString("Default");
-var orders = await db.Database.SqlQuery<Order>($"SELECT * FROM orders WHERE id = {id}").ToListAsync(ct);
 var mine = await db.Orders.Where(o => o.Id == id && o.OwnerId == user.Id).FirstOrDefaultAsync(ct);
+// log.LogInformation("Receipt {ObjectKey} stored", objectKey);
 
 // DON'T
-var conn = "Server=prod;Password=hunter2";
 db.Database.ExecuteSqlRaw("SELECT * FROM orders WHERE id = '" + id + "'");
+// log.LogDebug("Receipt {FileName} stored for {Email}", fileName, email);
 ```
 
 ---
 
 # Testing Rules
 
-- **Integration tests first:** `WebApplicationFactory` + Testcontainers against the real database engine. They catch serialization, middleware, DI and query bugs that unit tests miss.
-- **Never use `UseInMemoryDatabase` or SQLite-in-memory to stand in for the real provider.** No constraints, transactions or real SQL translation.
-- **Never mock code you own.** Use the real implementation or a small fake; mocks couple tests to internals. Mock only third-party boundaries.
-- **Share expensive fixtures** (containers, factories) with `IClassFixture<T>` / `ICollectionFixture<T>`; never start a container per test.
-- **Assert observable behaviour** (HTTP response, database state, published event), never which internal methods were called.
-- **Name tests `MethodName_Scenario_ExpectedResult`; Arrange / Act / Assert separated by blank lines; one behaviour per test.**
-- **Never disable, skip or weaken a failing test to get green.** Fix the code or ask.
+- **Use the repository's test framework, version, fixtures and naming.** xUnit v3 is the default only for a new test project; v2 fixtures use `Task`, v3 uses `ValueTask`.
+- **Reproduce a bug with a failing test, as close to the user's path as practical, before fixing it.** It proves you found the real cause.
+- **Test database behaviour against the real engine (Testcontainers), never `UseInMemoryDatabase` or SQLite standing in for it.** They have no matching constraints, transactions or SQL. If existing tests rely on one, say so and don't add more (ES-006).
+- **Prefer real collaborators, then small fakes; mock only true I/O boundaries.** Interaction-heavy mocks couple tests to internals (ES-004).
+- **Assert observable behaviour, including error, boundary and concurrency cases.** HTTP response, database state or published event, never which internal methods ran (ES-001).
+- **Control clocks and randomness, share no mutable state, and never use a sleep to hide a race.** (ES-005)
+- **Share expensive fixtures** (containers, factories); never start a container per test.
+- **Never skip, weaken or re-run a failing test to get green; quarantine a confirmed flake with an owner.** Use a trait the gating run filters out, not `Skip`, and record the lost coverage (ES-003).
 
 ```csharp
-// DO (xUnit v3: IAsyncLifetime uses ValueTask)
+// DO: real engine, shared fixture (xUnit v3; in v2 both methods return Task)
 public sealed class DatabaseFixture : IAsyncLifetime
 {
     private readonly PostgreSqlContainer container = new PostgreSqlBuilder("postgres:17").Build();
@@ -198,11 +185,11 @@ options.UseInMemoryDatabase("TestDb");
 
 # Workflow Rules
 
-- **Use the cwm-roslyn-navigator MCP tools before reading files** (`find_symbol`, `find_references`, `get_symbol_detail`, `get_project_graph`). A symbol lookup costs a fraction of a 500-line file.
-- **Check `get_project_graph` before adding projects or project references.** Prevents cycles and modules reaching into each other.
-- **Load the matching skill before starting a task; check AGENTS.md if unsure which.** Skills carry the patterns and anti-patterns.
-- **Never call work done without proof:** `dotnet build` and `dotnet test` green, or `/verify`. Pipe test output through `hooks/post-test-analyze.sh` when available.
-- **Conventional commits (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`), one logical change per commit, tests in the same commit as the code.** The body explains why.
-- **Never skip hooks (`--no-verify`) and never force-push main.** Fix what the hook reports; force-push rewrites shared history.
-- **Accept post-edit formatter changes; never revert them.**
-- **Model tiers in configs are aliases (`fable`, `opus`, `sonnet`, `haiku`), never pinned IDs.** Sonnet for routine edits and tests, Opus for design reviews, Fable for high-stakes architecture.
+- **Use the repository's own build, test, format and migration commands.** Look in CLAUDE.md, the Makefile and scripts before falling back to plain `dotnet` commands (ES-052).
+- **Use the cwm-roslyn-navigator MCP tools for symbol questions.** `find_symbol`, `find_references` and `get_project_graph` cost a fraction of reading files. Check the graph before adding a project reference.
+- **Load the matching skill before writing .NET code; where its samples assume another architecture, keep its API knowledge and the repository's structure.**
+- **Schema changes are expand/contract and forward-only: never drop or rename a column in the deploy that stops using it.** See the `migrate` skill (ES-014).
+- **Never call work done without evidence: the repository's build and tests, run and green.** If a check could not run, say so (ES-037).
+- **Keep each commit to one logical change with its tests, in the repository's commit format.**
+- **Never bypass hooks (`--no-verify`), force-push a shared branch or discard uncommitted work without asking.** Fix what the hook reports.
+- **Accept the formatter's changes to the lines you edited.**

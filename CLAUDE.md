@@ -10,6 +10,7 @@ dotnet-agent-kit is an opinionated Claude Code companion for .NET developers. It
 
 - **Guided over prescriptive** — We ask the right questions, then recommend the best approach with clear rationale
 - **Modern .NET only** — Target .NET 10 and C# 14. No legacy patterns, no backwards compatibility with .NET Framework
+- **Repository first** — The repository being worked on decides its architecture and style; the kit's opinions are defaults for new code (ADR-009)
 - **Architecture-aware** — We support VSA, Clean Architecture, DDD, and Modular Monolith with an advisor skill that recommends the best fit (see ADR-005)
 - **Token-conscious** — Every file respects context window limits. Skills max at 400 lines
 - **Practical over theoretical** — Every recommendation includes a code example and a "why"
@@ -44,8 +45,8 @@ description: >
 - **Maximum 400 lines** — Every line must earn its place. Respect token budgets.
 - **Every recommendation has a "why"** — No bare rules without justification
 - **Code examples must be modern C#** — Primary constructors, collection expressions, file-scoped namespaces, records
-- **No Swashbuckle** — Use built-in .NET OpenAPI support
-- **No repository pattern over EF Core** — Use DbContext directly
+- **No Swashbuckle in new projects** — Use built-in .NET OpenAPI support; keep an existing setup working
+- **No repository pattern over EF Core in new code** — Use DbContext directly; follow repositories a codebase already has
 - **`TimeProvider` over `DateTime.Now`** — Always
 
 ## Agent Structure
@@ -147,7 +148,7 @@ description: >
 - **Maximum 100 lines** — Rules are always in context, so every line costs tokens
 - **Prescriptive with rationale** — Each rule has a brief "why"
 - **DO/DON'T format** — Clear, scannable rules
-- **Total rules budget: ~600 lines** — All rules combined must stay lean (currently 8 rules, 238 lines)
+- **Total rules budget: ~600 lines** — All rules combined must stay lean (currently 8 rules, 225 lines). The bold lead of each bullet is all the session hook carries, so any exception must be in the bold text
 
 `.cursor/rules/dotnet-rules.md` is generated from these rules. After changing a rule, run `python3 .github/scripts/generate_cursor_rules.py`; CI runs it with `--check`.
 

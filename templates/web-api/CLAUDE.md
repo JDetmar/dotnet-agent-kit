@@ -137,7 +137,7 @@ Load these dotnet-agent-kit skills for context:
 - `configuration` — Options pattern, secrets management
 - `dependency-injection` — Service registration patterns
 - See `docs/claude-code-workflow.md` for parallel worktrees, verification loops and context discipline
-- `instinct-system` — Capture corrections, instincts, and discoveries as persistent learning
+- `/instinct-system` (typed by the user) — Capture corrections, instincts, and discoveries as persistent learning
 - `wrap-up` — Structured session handoff to `.claude/handoff.md`
 
 ## MCP Tools

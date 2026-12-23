@@ -17,7 +17,7 @@ builder.Services.AddHttpClient<IPaymentGateway, PaymentGatewayClient>(client =>
 {
     client.BaseAddress = new Uri("https://api.payments.example.com/");
 })
-.AddStandardResilienceHandler();
+.AddStandardResilienceHandler(options => options.Retry.DisableForUnsafeHttpMethods());
 
 internal sealed class PaymentGatewayClient(HttpClient http) : IPaymentGateway
 {
@@ -43,7 +43,7 @@ builder.Services.AddHttpClient("payments", client =>
     client.BaseAddress = new Uri("https://api.payments.example.com/");
 })
 .AddAsKeyed()   // keyed scoped service; AddAsKeyed(ServiceLifetime.Singleton) for singletons
-.AddStandardResilienceHandler();   // after AddAsKeyed: the resilience builder is not an IHttpClientBuilder
+.AddStandardResilienceHandler(options => options.Retry.DisableForUnsafeHttpMethods());   // after AddAsKeyed: the resilience builder is not an IHttpClientBuilder
 
 internal sealed class ChargeHandler([FromKeyedServices("payments")] HttpClient http) : IHandler
 {
@@ -105,7 +105,7 @@ builder.Services.AddTransient<AuthenticationHandler>();
 builder.Services.AddTransient<CorrelationIdHandler>();
 
 var gateway = builder.Services.AddHttpClient<IPaymentGateway, PaymentGatewayClient>();
-gateway.AddStandardResilienceHandler();                 // outermost: each retry re-runs the handlers below
+gateway.AddStandardResilienceHandler(options => options.Retry.DisableForUnsafeHttpMethods());                 // outermost: each retry re-runs the handlers below
 gateway.AddHttpMessageHandler<CorrelationIdHandler>();
 gateway.AddHttpMessageHandler<AuthenticationHandler>();
 ```
@@ -207,11 +207,11 @@ var order = await http.GetFromJsonAsync<Order>("orders/1", ct);
 
 ```csharp
 // BAD: two standard pipelines fight each other
-client.AddStandardResilienceHandler();
+client.AddStandardResilienceHandler(options => options.Retry.DisableForUnsafeHttpMethods());
 client.AddStandardHedgingHandler();
 
 // GOOD: one standard handler, or one custom AddResilienceHandler pipeline
-client.AddStandardResilienceHandler();
+client.AddStandardResilienceHandler(options => options.Retry.DisableForUnsafeHttpMethods());
 ```
 
 ## Decision Guide

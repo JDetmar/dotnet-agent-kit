@@ -1,23 +1,24 @@
 ---
 alwaysApply: true
 description: >
-  Testing defaults for .NET: xUnit v3, integration tests first with
-  WebApplicationFactory and Testcontainers, no in-memory database, no mocking
-  of code you own, MethodName_Scenario_ExpectedResult naming.
+  Testing defaults for .NET: the repository's framework first, behaviour over
+  implementation, real database engine, fakes before mocks, determinism, no
+  skipping to get green.
 ---
 
 # Testing Rules
 
-- **Integration tests first:** `WebApplicationFactory` + Testcontainers against the real database engine. They catch serialization, middleware, DI and query bugs that unit tests miss.
-- **Never use `UseInMemoryDatabase` or SQLite-in-memory to stand in for the real provider.** No constraints, transactions or real SQL translation.
-- **Never mock code you own.** Use the real implementation or a small fake; mocks couple tests to internals. Mock only third-party boundaries.
-- **Share expensive fixtures** (containers, factories) with `IClassFixture<T>` / `ICollectionFixture<T>`; never start a container per test.
-- **Assert observable behaviour** (HTTP response, database state, published event), never which internal methods were called.
-- **Name tests `MethodName_Scenario_ExpectedResult`; Arrange / Act / Assert separated by blank lines; one behaviour per test.**
-- **Never disable, skip or weaken a failing test to get green.** Fix the code or ask.
+- **Use the repository's test framework, version, fixtures and naming.** xUnit v3 is the default only for a new test project; v2 fixtures use `Task`, v3 uses `ValueTask`.
+- **Reproduce a bug with a failing test, as close to the user's path as practical, before fixing it.** It proves you found the real cause.
+- **Test database behaviour against the real engine (Testcontainers), never `UseInMemoryDatabase` or SQLite standing in for it.** They have no matching constraints, transactions or SQL. If existing tests rely on one, say so and don't add more (ES-006).
+- **Prefer real collaborators, then small fakes; mock only true I/O boundaries.** Interaction-heavy mocks couple tests to internals (ES-004).
+- **Assert observable behaviour, including error, boundary and concurrency cases.** HTTP response, database state or published event, never which internal methods ran (ES-001).
+- **Control clocks and randomness, share no mutable state, and never use a sleep to hide a race.** (ES-005)
+- **Share expensive fixtures** (containers, factories); never start a container per test.
+- **Never skip, weaken or re-run a failing test to get green; quarantine a confirmed flake with an owner.** Use a trait the gating run filters out, not `Skip`, and record the lost coverage (ES-003).
 
 ```csharp
-// DO (xUnit v3: IAsyncLifetime uses ValueTask)
+// DO: real engine, shared fixture (xUnit v3; in v2 both methods return Task)
 public sealed class DatabaseFixture : IAsyncLifetime
 {
     private readonly PostgreSqlContainer container = new PostgreSqlBuilder("postgres:17").Build();

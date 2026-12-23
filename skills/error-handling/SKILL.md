@@ -11,7 +11,7 @@ description: >
 
 # Error Handling
 
-The kit's default follows ADR-008 (modular slices). Full building-block code (`Problems`, `ErrorCodes`, the validation filter factory, the exception handler) is in `skills/modular-slices/references/building-blocks.md`.
+These patterns are for new APIs. An existing API keeps its published error contract and its own handling style. The kit's default follows ADR-008 (modular slices). Full building-block code (`Problems`, `ErrorCodes`, the validation filter factory, the exception handler) is in `skills/modular-slices/references/building-blocks.md`.
 
 ## Core Principles
 

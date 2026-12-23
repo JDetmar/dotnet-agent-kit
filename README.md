@@ -15,12 +15,14 @@
 
 Out of the box, Claude Code reaches for `DateTime.Now`, wraps EF Core in a repository, and reads whole files to find one method. This plugin gives it your .NET conventions, a set of workflows (`/verify`, `/spec`, `/tdd`, ...) and a Roslyn server for cheap, accurate code navigation. Every skill is checked against current .NET 10 and C# 14 guidance.
 
+> **This is a fork.** It keeps upstream's .NET knowledge and tooling, and changes one thing: the repository you open decides its own architecture and style, and the kit fits in with it. What differs and why: [ADR-009](knowledge/decisions/009-repository-first-fork.md). The scores below are upstream's and were measured before these changes.
+
 ## Install
 
 You need [Claude Code](https://code.claude.com) and the .NET 10 SDK. Then, inside Claude Code:
 
 ```
-/plugin marketplace add codewithmukesh/dotnet-agent-kit
+/plugin marketplace add JDetmar/dotnet-agent-kit
 /plugin install dotnet-agent-kit
 ```
 
@@ -30,12 +32,12 @@ Other install routes (APM, local checkout, the Windows cache error, macOS/Linux 
 
 ## What you get when you open a .NET repo
 
-- **Session context.** A SessionStart hook detects a .NET repo and adds a skill index plus a digest of the 8 rules (about 1.5k tokens). Plugins can't ship always-on rules, and without a nudge Claude rarely loads skills, so this is what makes the kit active. It prints nothing outside .NET repos. Turn it off with `CWM_SESSION_CONTEXT=off`.
+- **Session context.** A SessionStart hook detects a .NET repo and adds a skill index plus a digest of the 8 rules (about 1.8k tokens). Plugins can't ship always-on rules, and without a nudge Claude rarely loads skills, so this is what makes the kit active. It prints nothing outside .NET repos. Turn it off with `CWM_SESSION_CONTEXT=off`.
 - **37 skills** that load on demand: architecture, modern C#, minimal APIs, API security, EF Core, testing, resilience, observability, Docker, Aspire and more. Each has code, a BAD/GOOD anti-pattern pair and a decision table.
 - **11 slash commands** for the loops you repeat: `/verify`, `/spec`, `/tdd`, `/scaffold`, `/migrate`, `/build-fix` and others (see [below](#slash-commands-11)).
 - **A Roslyn MCP server** with 24 read-only tools. Claude asks for one method body, one type hierarchy or one route map instead of reading files. It starts by itself; nothing to install.
-- **Guard hooks.** Block destructive shell commands, format edited `.cs` files once per turn, run restore after `.csproj` changes, and stop shortcuts like `[Fact(Skip...)]`, `Assert.True(true)` or an empty `catch`.
-- **Modular slices by default.** Business apps start as modules built from vertical slices ([ADR-008](knowledge/decisions/008-modular-slices-default.md)). The `architecture-advisor` skill asks questions first and can pick VSA, Clean Architecture or DDD when they fit better.
+- **Guard hooks.** Format edited `.cs` files once per turn, run restore after `.csproj` changes, and stop shortcuts like `[Fact(Skip...)]`, `Assert.True(true)` or an empty `catch`.
+- **Your architecture first.** In an existing codebase the kit follows its CLAUDE.md, ADRs and patterns. New business apps start as modules built from vertical slices ([ADR-008](knowledge/decisions/008-modular-slices-default.md)). The `architecture-advisor` skill asks questions first and can pick VSA, Clean Architecture or DDD when they fit better.
 
 ## Does it work?
 
@@ -97,7 +99,7 @@ Workflow skills that orchestrate other skills and agents. Type the command and C
 | `/scaffold` | One feature slice (endpoint, handler, request, validator) plus its tests, in your architecture |
 | `/code-review` | Review prioritised by blast radius: data access, security and concurrency first |
 | `/build-fix` | Bounded build-fix and test-fix loops that stop when no progress is made |
-| `/migrate` | EF Core schema, .NET version and NuGet migrations with rollback. `/migrate packages` reports outdated packages, CVEs and commercial-license traps |
+| `/migrate` | EF Core schema (expand/contract), .NET version and NuGet migrations. `/migrate packages` reports outdated packages, CVEs and commercial-license traps |
 | `/de-sloppify` | Cleanup pass: format, unused usings, analyzers, dead code, sealed classes, cancellation tokens |
 | `/wrap-up` | End-of-session handoff and next-session loading. `/wrap-up checkpoint` saves mid-session |
 | `/doctor` | Checks the kit itself: .NET 10 SDK, `dotnet dnx`, bash for the hooks, the navigator, CLAUDE.md and rules, and leftover installs under the old name. Run it after installing or when something seems off |
@@ -118,7 +120,7 @@ Eleven are the workflows above. The other 26 are knowledge skills that Claude lo
 | Build, deploy, runtime | `docker`, `ci-cd`, `aspire`, `native-aot` |
 | Console and desktop | `console-cli`, `desktop-mvvm` |
 | Workflows | `dotnet-init`, `spec`, `scaffold`, `verify`, `build-fix`, `code-review`, `de-sloppify`, `migrate`, `wrap-up`, `doctor` |
-| Learning | `instinct-system` |
+| Learning | `/instinct-system` (typed by you) |
 
 ## Agents (3)
 
@@ -140,7 +142,7 @@ The plugin's `.mcp.json` starts `CWM.RoslynNavigator` through `dotnet dnx CWM.Ro
 
 ## Hooks
 
-Hooks run on their own (declared in [hooks/hooks.json](hooks/hooks.json), documented in [hooks/README.md](hooks/README.md)): session start, the Bash guard, formatting (edited files are formatted once at the end of each turn, not after every edit), restore after a `.csproj` change, and the slop guard. Session start, format and the slop guard each have an environment variable to turn them off, and CI runs the hook behaviour tests on every push. `hooks/` also holds optional git pre-commit hooks and `post-test-analyze.sh`, which you pipe `dotnet test` output into.
+Hooks run on their own (declared in [hooks/hooks.json](hooks/hooks.json), documented in [hooks/README.md](hooks/README.md)): session start, formatting (edited files are formatted once at the end of each turn, not after every edit), restore after a `.csproj` change, and the slop guard. Session start, format and the slop guard each have an environment variable to turn them off, and CI runs the hook behaviour tests on every push. `hooks/` also holds optional git pre-commit hooks and `post-test-analyze.sh`, which you pipe `dotnet test` output into, and `pre-bash-guard.sh`, which blocks destructive shell commands if you wire it up yourself.
 
 ## Templates (7)
 
@@ -181,7 +183,7 @@ The kit was renamed to dotnet-agent-kit, and the plugin ID changed with it, so a
 ```
 /plugin uninstall dotnet-claude-kit@dotnet-claude-kit
 /plugin marketplace remove dotnet-claude-kit
-/plugin marketplace add codewithmukesh/dotnet-agent-kit
+/plugin marketplace add JDetmar/dotnet-agent-kit
 /plugin install dotnet-agent-kit@dotnet-agent-kit
 ```
 

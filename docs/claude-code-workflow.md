@@ -1,6 +1,6 @@
 # Claude Code Workflow for .NET
 
-Practical habits for working with Claude Code on a .NET solution. This is a guide for people, not a skill: the kit does not load it into context. Related skills: `plan`, `verify`, `instinct-system`.
+Practical habits for working with Claude Code on a .NET solution. This is a guide for people, not a skill: the kit does not load it into context. Related skills: `plan`, `verify`, `/instinct-system`.
 
 ## 1. Run parallel sessions with git worktrees
 
@@ -170,7 +170,7 @@ To measure what the MCP server actually saves, see "Measuring token savings" in 
 
 ## 7. Compound your knowledge
 
-After any correction, have Claude write a generalized rule into `CLAUDE.md` or `MEMORY.md` so the mistake does not return. The `instinct-system` skill describes capture, generalization and periodic audits.
+After any correction, have Claude write a generalized rule into `CLAUDE.md` or `MEMORY.md` so the mistake does not return. The `/instinct-system` skill, which you type yourself, describes capture, generalization and periodic audits.
 
 ## Quick reference
 

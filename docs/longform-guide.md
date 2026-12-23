@@ -183,7 +183,7 @@ The instinct system learns project-specific patterns and conventions over time.
 ### How It Works
 
 1. **Observation**: As you work, the system observes patterns in your codebase (naming conventions, architecture choices, testing patterns).
-2. **Correction capture**: When you correct Claude, the `instinct-system` skill captures the pattern and writes it to `MEMORY.md`.
+2. **Correction capture**: After you type `/instinct-system`, the skill captures the pattern of a correction and writes it to `MEMORY.md`.
 3. **Confidence scoring**: Each instinct has a confidence score (0-100) that increases with repeated observations and decreases when contradicted.
 4. **Application**: High-confidence instincts are applied automatically. Low-confidence instincts are suggested but not enforced.
 

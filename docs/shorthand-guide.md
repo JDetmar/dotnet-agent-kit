@@ -19,10 +19,10 @@ Workflow skills at `skills/<name>/SKILL.md` — each registers its `/name` autom
 | `/code-review` | MCP-powered, blast-radius-prioritized code review, including security and performance | -- / code-reviewer |
 | `/migrate` | EF Core schema, .NET version, and NuGet migrations. `/migrate packages` reports outdated packages, CVEs, license traps | ef-core / -- |
 | `/de-sloppify` | Systematic code cleanup pass | -- / refactor-cleaner |
-| `/wrap-up` | Session handoff lifecycle (end-of-session + session start). `/wrap-up checkpoint` saves mid-session: commit + brief handoff note | instinct-system / -- |
+| `/wrap-up` | Session handoff lifecycle (end-of-session + session start). `/wrap-up checkpoint` saves mid-session: commit + brief handoff note | -- / -- |
 | `/doctor` | Checks the kit itself: .NET 10 SDK, `dotnet dnx`, bash for the hooks, the navigator, CLAUDE.md and rules, leftover old-name installs | -- / -- |
 
-Instinct operations (status, export, import) are modes of the `instinct-system` skill — say "show instincts", "export instincts", or "import instincts".
+Instinct operations (status, export, import) are modes of `/instinct-system`, which the user types. `/desktop-mvvm` and `/native-aot` are typed too.
 
 ---
 
@@ -55,7 +55,7 @@ For context discipline, parallel worktrees and subagent patterns, see `docs/clau
 
 | Agent | Triggers | Primary Skills |
 |-------|----------|---------------|
-| code-reviewer | "review this code", "PR review", "security review", "performance review", "conventions" | code-review, instinct-system |
+| code-reviewer | "review this code", "PR review", "security review", "performance review", "conventions" | code-review, modern-csharp |
 | build-error-resolver | Build failures, compilation errors | modern-csharp, build-fix |
 | refactor-cleaner | "clean up", "dead code", "refactor", "remove unused" | modern-csharp, de-sloppify |
 
@@ -67,26 +67,26 @@ Everything else (architecture, APIs, EF Core, testing, DevOps, console and deskt
 
 | Rule File | Scope | Key Enforcement |
 |-----------|-------|----------------|
-| `coding-style.md` | All C# files | File-scoped namespaces, primary constructors, sealed, records, collection expressions |
-| `architecture.md` | Solution structure | Modular slices default, one IEndpoint per feature, no repo over EF, dependency direction, contracts-only module boundaries |
-| `security.md` | All code | No hardcoded secrets, parameterized queries, explicit auth, HTTPS, no PII in logs |
-| `testing.md` | Test projects | Integration-first, Testcontainers, AAA, behavior over implementation, no InMemory DB |
-| `performance.md` | All code | CancellationToken, TimeProvider, IHttpClientFactory, HybridCache, async all the way |
-| `error-handling.md` | All code | TypedResults unions, ProblemDetails with stable codes, no broad catch, IExceptionHandler, boundary validation |
-| `packages.md` | NuGet packages | Always latest stable, never hardcode from training data, `dotnet add` without --version |
-| `workflow.md` | Agent and git workflow | MCP-first, subagent and model selection, conventional commits, never skip hooks or force-push main |
+| `coding-style.md` | All C# files | .editorconfig and analyzers decide, modern C# in new files, no drive-by conversions, precise types |
+| `architecture.md` | Solution structure | The repository's own architecture wins, modular slices for new apps only, dependency direction, executable boundaries |
+| `security.md` | All code | Threat model first, no secrets, parameterized queries, owner-scoped access, reviewed crypto, no PII in logs |
+| `testing.md` | Test projects | The repository's framework, real database engine, fakes before mocks, determinism, no skipping to get green |
+| `performance.md` | All code | CancellationToken, TimeProvider, IHttpClientFactory, bounded work, safe bulk updates |
+| `error-handling.md` | All code | One error contract, explicit expected failures, no swallowed exceptions, safe retries, idempotent value writes |
+| `packages.md` | NuGet packages | Justify new dependencies, no versions from memory, exact pins, lock files |
+| `workflow.md` | Agent and git workflow | The repository's own commands, Roslyn tools for symbols, expand/contract migrations, evidence before done |
 
-All rules have `alwaysApply: true` -- they are enforced on every interaction. Together they are 233 lines. `.cursor/rules/dotnet-rules.md` is generated from them by `.github/scripts/generate_cursor_rules.py`.
+All rules have `alwaysApply: true` -- they are enforced on every interaction. Together they are 225 lines. `.cursor/rules/dotnet-rules.md` is generated from them by `.github/scripts/generate_cursor_rules.py`.
 
 ---
 
 ## Hooks & Automation Scripts (8)
 
-Only the first four are Claude Code hooks (auto-run via `hooks/hooks.json`); the rest are git pre-commit hooks and workflow utilities (see `hooks/README.md`):
+The format, restore and slop-guard scripts are Claude Code hooks (auto-run via `hooks/hooks.json`); the rest are git pre-commit hooks and workflow utilities (see `hooks/README.md`):
 
 | Script | Kind | Behavior |
 |-------------|-------|----------|
-| `pre-bash-guard.sh` | Claude Code hook — PreToolUse (Bash) | Guards against dangerous bash commands |
+| `pre-bash-guard.sh` | Optional — PreToolUse (Bash), not wired in this fork | Guards against dangerous bash commands |
 | `post-edit-format.sh` | Claude Code hook — PostToolUse (Edit/Write) | Runs `dotnet format` on modified files, or CSharpier when the repo uses it |
 | `post-scaffold-restore.sh` | Claude Code hook — PostToolUse (Edit/Write) | Runs `dotnet restore` after .csproj changes |
 | `post-edit-slop-guard.sh` | Claude Code hook — PostToolUse (Edit/Write/MultiEdit) | Blocks added `#pragma warning disable` without a reason, skipped tests, `Assert.True(true)`, empty catches, `NotImplementedException` stubs |
@@ -141,5 +141,5 @@ Only the first four are Claude Code hooks (auto-run via `hooks/hooks.json`); the
 | `/code-review` | -- | code-reviewer | -- |
 | `/migrate` (`packages` mode) | ef-core | -- | -- |
 | `/de-sloppify` | -- | refactor-cleaner | code-reviewer |
-| `/wrap-up` (`checkpoint` mode) | instinct-system | -- | -- |
+| `/wrap-up` (`checkpoint` mode) | -- | -- | -- |
 | `/doctor` | -- | -- | -- |

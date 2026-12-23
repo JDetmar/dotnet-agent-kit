@@ -35,8 +35,8 @@ Match user intent to an agent or a skill. When more than one row matches, the fi
 | "Docker", "container", "CI/CD", "pipeline", "deploy" | `docker`, `ci-cd` skills | — |
 | "Aspire", "orchestration", "service discovery" | `aspire` skill | — |
 | "console app", "CLI", "System.CommandLine", "dotnet tool", "exit code" | `console-cli` skill | — |
-| "desktop", "WPF", "WinForms", "Avalonia", "MAUI", "MVVM", "XAML" | `desktop-mvvm` skill | — |
-| "Native AOT", "trimming", "single-file", "trim warning" | `native-aot` skill | — |
+| "desktop", "WPF", "WinForms", "Avalonia", "MAUI", "MVVM", "XAML" | `/desktop-mvvm` (typed by the user) | — |
+| "Native AOT", "trimming", "single-file", "trim warning" | `/native-aot` (typed by the user) | — |
 | "init project", "setup project", "generate CLAUDE.md" | `/dotnet-init` | — |
 | "health check", "grade this project" | `/verify health` | — |
 | "check architecture", "layer violations", "module leaks" | `/verify architecture` | — |
@@ -55,7 +55,7 @@ Core skills load first.
 
 | Agent | Skills |
 |-------|--------|
-| code-reviewer | modern-csharp, code-review, instinct-system + contextual (loads skills for the code under review, such as modular-slices, authentication, caching, ef-core, error-handling) |
+| code-reviewer | modern-csharp, code-review + contextual (loads skills for the code under review, such as modular-slices, authentication, caching, ef-core, error-handling) |
 | build-error-resolver | modern-csharp, build-fix + contextual: ef-core, dependency-injection |
 | refactor-cleaner | modern-csharp, de-sloppify + contextual: testing, ef-core |
 
@@ -92,7 +92,7 @@ These skills are not tied to a specific agent. Any agent can load them when the 
 
 | Skill | When to Load |
 |-------|-------------|
-| `instinct-system` | After ANY user correction, convention detection, pattern detection across sessions, logging non-obvious discoveries; includes status/export/import modes |
+| `/instinct-system` | Only when the user types it: confidence-scored learning, convention detection; includes status/export/import modes |
 | `wrap-up` | Session start (load handoff) and session end (write handoff to `.claude/handoff.md`, capture learnings); `checkpoint` mode for a mid-session save before risky changes |
 
 Model selection guidance lives in the always-loaded `.claude/rules/workflow.md` — no skill load needed. For context discipline, parallel worktrees and subagent strategy, see `docs/claude-code-workflow.md`.
@@ -101,7 +101,7 @@ Model selection guidance lives in the always-loaded `.claude/rules/workflow.md` 
 
 | User Intent Pattern | Skill |
 |---|---|
-| "learn from mistakes", "remember this", "log this", "gotcha", "show instincts", "what have you learned", "detect conventions" | instinct-system |
+| "show instincts", "export instincts", "detect conventions" | `/instinct-system` (typed by the user) |
 | "wrap up", "done for today", "handoff", "start session", "load handoff" | wrap-up |
 | "save progress", "checkpoint", "pause here" | wrap-up (`checkpoint` mode) |
 | "review this", "what should I review", "blast radius" | code-review |
@@ -124,9 +124,9 @@ Each workflow skill registers its own slash command and carries its methodology 
 | `/build-fix` | — | build-error-resolver | Bounded build-fix and test-fix loops |
 | `/migrate` | ef-core | — | EF Core schema, .NET version, and NuGet migrations. `packages` mode reports outdated packages and license traps |
 | `/de-sloppify` | — | refactor-cleaner | Systematic code cleanup |
-| `/wrap-up` | instinct-system | — | Session handoff lifecycle (end + start). `checkpoint` mode saves mid-session |
+| `/wrap-up` | — | — | Session handoff lifecycle (end + start). `checkpoint` mode saves mid-session |
 
-Instinct operations (status, export, import) are modes of the `instinct-system` skill — say "show instincts", "export instincts", or "import instincts".
+Instinct operations (status, export, import) are modes of `/instinct-system`, which the user types.
 
 ## Conflict Resolution
 

@@ -62,10 +62,10 @@ instinct-system
 Always-applied coding conventions are consolidated for OpenCode in `.cursor/rules/dotnet-rules.md` (loaded via `opencode.json`). The canonical per-topic source lives in `.claude/rules/`:
 
 - `coding-style.md` — C# 14 style, naming, file organization
-- `architecture.md` — Modular slices, dependency direction, feature folders, data access
+- `architecture.md` — The repository's architecture first, defaults for new apps, dependency direction
 - `security.md` — Secrets, input validation, auth, transport security
-- `testing.md` — Integration-first, xUnit v3, Testcontainers, AAA
+- `testing.md` — The repository's framework, real database engine, fakes before mocks
 - `performance.md` — CancellationToken, TimeProvider, caching, async
-- `error-handling.md` — TypedResults unions, ProblemDetails with stable codes, exception boundaries
-- `packages.md` — Latest stable NuGet versions, central package management
-- `workflow.md` — MCP-first tools, subagent and model selection, conventional commits, hooks
+- `error-handling.md` — One error contract, explicit failures, safe retries, exception boundaries
+- `packages.md` — Justified dependencies, exact versions, lock files, central package management
+- `workflow.md` — The repository's commands, Roslyn tools, expand/contract migrations, evidence before done

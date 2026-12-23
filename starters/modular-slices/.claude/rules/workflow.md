@@ -1,18 +1,18 @@
 ---
 alwaysApply: true
 description: >
-  How to work in a .NET repo with this kit: Roslyn MCP before reading files,
-  verify before done, conventional atomic commits, never bypass hooks or
-  force-push main.
+  How to work in a .NET repo with this kit: the repository's own commands,
+  Roslyn tools for symbol questions, evidence before done, expand/contract
+  migrations, no bypassed hooks.
 ---
 
 # Workflow Rules
 
-- **Use the cwm-roslyn-navigator MCP tools before reading files** (`find_symbol`, `find_references`, `get_symbol_detail`, `get_project_graph`). A symbol lookup costs a fraction of a 500-line file.
-- **Check `get_project_graph` before adding projects or project references.** Prevents cycles and modules reaching into each other.
-- **Load the matching skill before starting a task; check AGENTS.md if unsure which.** Skills carry the patterns and anti-patterns.
-- **Never call work done without proof:** `dotnet build` and `dotnet test` green, or `/verify`. Pipe test output through `hooks/post-test-analyze.sh` when available.
-- **Conventional commits (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`), one logical change per commit, tests in the same commit as the code.** The body explains why.
-- **Never skip hooks (`--no-verify`) and never force-push main.** Fix what the hook reports; force-push rewrites shared history.
-- **Accept post-edit formatter changes; never revert them.**
-- **Model tiers in configs are aliases (`fable`, `opus`, `sonnet`, `haiku`), never pinned IDs.** Sonnet for routine edits and tests, Opus for design reviews, Fable for high-stakes architecture.
+- **Use the repository's own build, test, format and migration commands.** Look in CLAUDE.md, the Makefile and scripts before falling back to plain `dotnet` commands (ES-052).
+- **Use the cwm-roslyn-navigator MCP tools for symbol questions.** `find_symbol`, `find_references` and `get_project_graph` cost a fraction of reading files. Check the graph before adding a project reference.
+- **Load the matching skill before writing .NET code; where its samples assume another architecture, keep its API knowledge and the repository's structure.**
+- **Schema changes are expand/contract and forward-only: never drop or rename a column in the deploy that stops using it.** See the `migrate` skill (ES-014).
+- **Never call work done without evidence: the repository's build and tests, run and green.** If a check could not run, say so (ES-037).
+- **Keep each commit to one logical change with its tests, in the repository's commit format.**
+- **Never bypass hooks (`--no-verify`), force-push a shared branch or discard uncommitted work without asking.** Fix what the hook reports.
+- **Accept the formatter's changes to the lines you edited.**

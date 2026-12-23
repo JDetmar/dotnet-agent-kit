@@ -7,6 +7,7 @@ description: >
   "IL2026", "IL3050", "JsonSerializerContext". Do NOT use for container images
   (use docker), CLI app structure (use console-cli), or general configuration
   binding (use configuration).
+disable-model-invocation: true
 ---
 
 # Native AOT, Trimming & Single-File (.NET 10)

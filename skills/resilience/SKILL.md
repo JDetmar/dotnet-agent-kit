@@ -31,7 +31,7 @@ builder.Services.AddHttpClient<IPaymentGateway, PaymentGatewayClient>(client =>
 {
     client.BaseAddress = new Uri("https://api.payments.example.com");
 })
-.AddStandardResilienceHandler();
+.AddStandardResilienceHandler(options => options.Retry.DisableForUnsafeHttpMethods());
 ```
 
 `dotnet add package Microsoft.Extensions.Http.Resilience`. The standard handler chains a rate limiter (1000 concurrent), total timeout (30s), retry (3 attempts, exponential backoff with jitter), circuit breaker (10% failure ratio, 30s sampling) and per-attempt timeout (10s). Override only the thresholds you need:
@@ -45,6 +45,8 @@ builder.Services.AddHttpClient<IPaymentGateway, PaymentGatewayClient>(client =>
     options.Retry.DisableForUnsafeHttpMethods();   // no retries for POST/PUT/PATCH/DELETE
 })
 ```
+
+**The standard handler retries every method, POST included.** Keep `DisableForUnsafeHttpMethods()` unless each write carries an idempotency key.
 
 **Why**: Production-ready defaults in one line. Keyed clients (`.AddAsKeyed()`), `DelegatingHandler`s for auth and correlation IDs, handler ordering, `SocketsHttpHandler` tuning and test stubs are in `references/httpclient-factory.md`.
 
@@ -219,7 +221,7 @@ var response = await retryPolicy.ExecuteAsync(() => httpClient.GetAsync("/api/da
 ```csharp
 // GOOD — v8 pipeline via DI
 builder.Services.AddHttpClient<IDataService, DataServiceClient>()
-    .AddStandardResilienceHandler();
+    .AddStandardResilienceHandler(options => options.Retry.DisableForUnsafeHttpMethods());
 ```
 
 ---
@@ -333,7 +335,7 @@ More client anti-patterns (typed clients in singletons, mutating `DefaultRequest
 
 | Scenario | Strategy | Configuration |
 |----------|----------|---------------|
-| HTTP calls to external APIs | `AddStandardResilienceHandler()` | Use defaults, override only specific thresholds |
+| HTTP calls to external APIs | `AddStandardResilienceHandler()` | Defaults plus `DisableForUnsafeHttpMethods()`, override only specific thresholds |
 | HTTP with custom thresholds | `AddResilienceHandler("name", ...)` | Named handler with per-service tuning |
 | Database / EF Core calls | `AddResiliencePipeline("db", ...)` | Retry on deadlock/timeout, no circuit breaker |
 | Message queue publishing | `AddResiliencePipeline("mq", ...)` | Retry with exponential backoff, timeout |

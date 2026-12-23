@@ -35,7 +35,7 @@ This template configures Claude Code to:
 
 ### Native AOT Distribution
 
-Add `<PublishAot>true</PublishAot>`, load the `native-aot` skill, and add a CI matrix that publishes and smoke-tests on each target OS.
+Add `<PublishAot>true</PublishAot>`, type `/native-aot`, and add a CI matrix that publishes and smoke-tests on each target OS.
 
 ### No Generic Host
 

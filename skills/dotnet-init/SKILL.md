@@ -55,7 +55,7 @@ Analyze the current directory to determine if this is an existing or greenfield 
 1. **Domain complexity** — CRUD-heavy, moderate business rules, or rich domain?
 2. **Team size** — Solo, small team, or large team?
 3. **Module boundaries** — Single deployable or multiple bounded contexts?
-4. **Existing patterns** — (existing projects only) Detect conventions via `instinct-system` skill
+4. **Existing patterns** — (existing projects only) Detect conventions by reading one existing feature end to end; they win over the kit's defaults
 
 → Recommend modular slices (the default for business apps) unless the answers point to single-project VSA, Clean Architecture, or DDD; give the rationale.
 
@@ -64,7 +64,7 @@ Analyze the current directory to determine if this is an existing or greenfield 
 - Distribution: dotnet tool (`PackAsTool`), Native AOT binary per OS (`native-aot`), or file-based script?
 - Needs DI/config/HTTP? → Generic Host inside the command action
 
-**Desktop** — skip web architecture questions; load `desktop-mvvm` (its `references/avalonia.md` for Avalonia):
+**Desktop** — skip web architecture questions; ask the user to type `/desktop-mvvm` (its `references/avalonia.md` for Avalonia):
 - Target OSes? (Windows-only → WPF is fine; macOS/Linux → Avalonia)
 - Native AOT / trimming wanted? (Avalonia only — WPF/WinForms don't support trimming)
 
@@ -129,7 +129,7 @@ Plugins cannot ship always-loaded rules. The kit's session hook adds a short dig
     (console/desktop: "Add your first command / view model.")
 ```
 
-**Skills invoked:** `architecture-advisor`, `instinct-system`; console/desktop: `console-cli`, `desktop-mvvm`, `native-aot`
+**Skills invoked:** `architecture-advisor`; console: `console-cli`. Typed by the user: `/desktop-mvvm`, `/native-aot`
 **Agents:** none (the skills above carry the guidance)
 
 ## Example — Existing Project

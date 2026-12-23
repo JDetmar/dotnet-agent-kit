@@ -43,8 +43,7 @@ Wrap-up bridges sessions in both directions:
    existing handoff has pending tasks from someone else, ask before
    overwriting: merge, overwrite, or skip.
 4. **Extract learnings** — Corrections and discoveries worth keeping go to
-   `MEMORY.md` (via `instinct-system`); emerging patterns update
-   `.claude/instincts.md` (via `instinct-system`). The handoff's Learned
+   `MEMORY.md`, or wherever the repository keeps agent memory. The handoff's Learned
    section is the trigger, not the destination — handoffs are ephemeral.
 5. **Confirm** — Summarize the handoff and learnings captured for the user.
 
@@ -83,7 +82,7 @@ When multiple developers share the project, add a `## Decisions Made` table
 
 ### Learning Extraction Checklist
 
-1. Did the user correct anything? → MEMORY.md via `instinct-system`
+1. Did the user correct anything? → MEMORY.md
 2. Did we discover something non-obvious? → Learned section
 3. Did we decide something with rationale? → document the "why"
 4. Did a tool/approach fail? → note it so the next session doesn't retry it
@@ -139,5 +138,5 @@ Claude: Commit a1b2c3d "feat: add CreateOrder validation". Handoff updated
 
 ## Related
 
-- `instinct-system` — Routes session learnings: patterns become instincts, user corrections become permanent MEMORY.md rules
+- `/instinct-system` — Typed by the user: confidence-scored learning across sessions
 - `/build-fix` — Get the build green before checkpointing

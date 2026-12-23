@@ -356,15 +356,19 @@ jobs:
           echo "Cross-tool rule parity validated"
 
       - name: Version consistency
-        # One version for everything: plugin.json == marketplace.json ==
-        # .kimi-plugin/plugin.json == navigator csproj == starter template package
-        # == every dnx pin == newest CHANGELOG entry. bump_version.py writes them all.
+        # One upstream version: .kimi-plugin/plugin.json == navigator csproj == starter template package
+        # == every dnx pin == newest CHANGELOG entry. Merge an upstream release to change them.
         run: |
           python3 - << 'PYEOF'
           import json, re, sys
 
-          plugin = json.load(open(".claude-plugin/plugin.json"))["version"]
-          marketplace = json.load(open(".claude-plugin/marketplace.json"))["plugins"][0]["version"]
+          # Fork: no version in the Claude manifests, so Claude Code uses the commit SHA
+          # and every pushed commit is an update (ADR-009). The rest tracks upstream.
+          for path, entry in ((".claude-plugin/plugin.json", json.load(open(".claude-plugin/plugin.json"))),
+                              (".claude-plugin/marketplace.json", json.load(open(".claude-plugin/marketplace.json"))["plugins"][0])):
+              if "version" in entry:
+                  print(f"ERROR: {path} sets a version; the fork tracks commits (ADR-009)")
+                  sys.exit(1)
           kimi = json.load(open(".kimi-plugin/plugin.json"))["version"]
           csproj_text = open("mcp/CWM.RoslynNavigator/src/CWM.RoslynNavigator.csproj", encoding="utf-8").read()
           csproj_match = re.search(r"<Version>(\d+\.\d+\.\d+)</Version>", csproj_text)
@@ -375,8 +379,6 @@ jobs:
               sys.exit(1)
           changelog = match.group(1)
 
-          print(f"plugin.json      : {plugin}")
-          print(f"marketplace.json : {marketplace}")
           print(f"kimi plugin.json : {kimi}")
           print(f"navigator csproj : {navigator}")
           starter_match = re.search(r"<PackageVersion>(\d+\.\d+\.\d+)</PackageVersion>",
@@ -394,8 +396,8 @@ jobs:
           if any(pin != navigator for pin in pins.values()):
               print("ERROR: a dnx pin in the MCP launch configs does not match the navigator csproj")
               sys.exit(1)
-          if not (plugin == marketplace == kimi == navigator == starter == changelog):
-              print("ERROR: version mismatch between plugin.json, marketplace.json, .kimi-plugin/plugin.json, the navigator csproj, the starter package and CHANGELOG.md. Run .github/scripts/bump_version.py")
+          if not (kimi == navigator == starter == changelog):
+              print("ERROR: version mismatch between .kimi-plugin/plugin.json, the navigator csproj, the starter package and CHANGELOG.md. Take upstream's versions together")
               sys.exit(1)
           print("Versions are consistent")
           PYEOF

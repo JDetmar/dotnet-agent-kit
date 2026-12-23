@@ -114,7 +114,6 @@ run nested build-fix and test-fix loops). Nested loops get a smaller budget
 
 | Type  | Name                   | Purpose                                    |
 |-------|------------------------|--------------------------------------------|
-| Skill | `instinct-system` | Capture fix patterns in MEMORY.md          |
 | Skill | `architecture-advisor` | Consulted for architectural error patterns |
 
 ### MCP Tools Used

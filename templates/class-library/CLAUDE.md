@@ -123,7 +123,7 @@ Load these dotnet-agent-kit skills for context:
 - `testing` -- xUnit v3, test patterns, snapshot testing
 - `ci-cd` -- GitHub Actions / Azure DevOps pipelines with pack + push stages
 - See `docs/claude-code-workflow.md` for parallel worktrees, verification loops and context discipline
-- `instinct-system` -- Capture corrections, instincts, and discoveries as persistent learning
+- `/instinct-system` (typed by the user) -- Capture corrections, instincts, and discoveries as persistent learning
 - `wrap-up` -- Structured session handoff to `.claude/handoff.md`
 
 ## MCP Tools

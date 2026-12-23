@@ -156,7 +156,7 @@ Load these dotnet-agent-kit skills for context:
 - `dependency-injection` — Service lifetimes, keyed services, registration patterns
 - `testing` — xUnit v3, test harness, Testcontainers
 - See `docs/claude-code-workflow.md` for parallel worktrees, verification loops and context discipline
-- `instinct-system` — Capture corrections, instincts, and discoveries as persistent learning
+- `/instinct-system` (typed by the user) — Capture corrections, instincts, and discoveries as persistent learning
 - `wrap-up` — Structured session handoff to `.claude/handoff.md`
 
 ## MCP Tools
