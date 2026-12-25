@@ -135,5 +135,4 @@ Fix, in order:
 ## Related
 
 - `/dotnet-init` -- the fix for a missing CLAUDE.md or rules
-- `/verify` -- checks your code; `/doctor` checks the kit
-- `/build-fix` -- when the build, not the kit, is what's broken
+- `/dotnet-audit` -- checks your code; `/doctor` checks the kit

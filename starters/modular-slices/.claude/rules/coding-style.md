@@ -2,7 +2,7 @@
 alwaysApply: true
 description: >
   C# style: .editorconfig and analyzers decide, modern C# 14 in new files,
-  no drive-by syntax conversions, precise types, sealed and internal by default.
+  no drive-by syntax conversions, null safety, precise types, async and lifetimes.
 ---
 
 # C# Coding Style
@@ -14,7 +14,10 @@ description: >
 - **New classes are `sealed` unless designed for inheritance, and `internal` unless another project uses them.** Smaller surface, fewer accidental dependencies.
 - **Parse untrusted input into precise types and make illegal states unrepresentable.** (ES-021)
 - **`Async` suffix on methods returning `Task`/`ValueTask`, except controller actions and tests.** MVC strips the suffix from action names, and tests are named for behaviour.
-- **Never block on async (`.Result`, `.Wait()`, `GetAwaiter().GetResult()`).** It starves the thread pool and can deadlock.
+- **Keep nullable reference types on, and fix a warning at its source; every `!` needs a reason the compiler can't see.** Prefer `required` members and a check at the boundary.
+- **Never block on async (`.Result`, `.Wait()`, `GetAwaiter().GetResult()`), write `async void` outside event handlers, or leave a `Task` unobserved.** It starves the thread pool, crashes the process or loses the exception.
+- **Never let a singleton hold a scoped service, or run two operations at once on one `DbContext`.** Create a scope per unit of work with `IServiceScopeFactory`.
+- **Dispose what you create with `using` / `await using`, and never dispose what DI injected.**
 - **Names reveal intent; comments explain why, not what.** (ES-033)
 
 ```csharp

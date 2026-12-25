@@ -4,9 +4,8 @@ description: >
   Testing for .NET 10: xUnit v3, WebApplicationFactory, Testcontainers, Verify
   snapshots, bUnit, FakeTimeProvider, property-based (CsCheck), Aspire test
   (DistributedApplicationTestingBuilder), BenchmarkDotNet. Use for "xUnit",
-  "integration test", "Testcontainers", "snapshot test", "bUnit". Do NOT use for
-  test-first red-green-refactor (use tdd), looping until tests pass (use
-  build-fix), or the pre-PR gate (use verify).
+  "integration test", "Testcontainers", "snapshot test", "bUnit". Also for "write
+  the test first" and "TDD". Do NOT use for CI pipelines (use ci-cd).
 ---
 
 # Testing (.NET 10)

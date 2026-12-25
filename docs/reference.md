@@ -22,11 +22,11 @@ Detail that does not fit the [README](../README.md): install options, per-skill 
 ### Plugin (recommended)
 
 ```
-/plugin marketplace add codewithmukesh/dotnet-agent-kit
+/plugin marketplace add JDetmar/dotnet-agent-kit
 /plugin install dotnet-agent-kit
 ```
 
-Skills, agents, hooks and the MCP server config activate globally. The Roslyn MCP server starts through `dotnet dnx CWM.RoslynNavigator@<version> --yes` from the plugin's `.mcp.json`, so you do not install it separately.
+Skills, hooks and the MCP server config activate globally. The Roslyn MCP server starts through `dotnet dnx CWM.RoslynNavigator@<version> --yes` from the plugin's `.mcp.json`, so you do not install it separately.
 
 > **macOS/Linux:** if the server fails with "No .NET SDKs were found", set `DOTNET_ROOT` to your .NET installation root (for example `/usr/local/share/dotnet`). See the [MCP server troubleshooting guide](../mcp/CWM.RoslynNavigator/README.md#troubleshooting).
 
@@ -41,19 +41,19 @@ Paste the generated [router snippet](router-snippet.md) into a project's `CLAUDE
 Loads straight from disk, no install:
 
 ```bash
-git clone https://github.com/codewithmukesh/dotnet-agent-kit.git
+git clone https://github.com/JDetmar/dotnet-agent-kit.git
 claude --plugin-dir ./dotnet-agent-kit
 ```
 
 ### APM
 
-[APM](https://github.com/microsoft/apm) (Agent Package Manager) installs the repo as-is, with skills, agents, hooks and the MCP server config:
+[APM](https://github.com/microsoft/apm) (Agent Package Manager) installs the repo as-is, with skills, hooks and the MCP server config:
 
 ```bash
-apm install codewithmukesh/dotnet-agent-kit --target claude    # or --target copilot
+apm install JDetmar/dotnet-agent-kit --target claude    # or --target copilot
 ```
 
-Pin a tag or commit SHA (`codewithmukesh/dotnet-agent-kit#<tag-or-sha>`) to keep installs reproducible. For the Copilot target, APM renames agents to `*.agent.md` itself.
+Pin a tag or commit SHA (`JDetmar/dotnet-agent-kit#<tag-or-sha>`) to keep installs reproducible.
 
 ### Global MCP server install (optional)
 
@@ -88,24 +88,23 @@ Replace `[ProjectName]`, update the tech stack and choose your architecture.
 
 ## Skills in detail
 
-Eleven of the 37 skills are workflow orchestrators (the slash commands). The 26 knowledge skills below are each under 400 lines, with concrete code, BAD/GOOD anti-patterns and a decision guide.
+Five of the 30 skills are slash commands. The 25 knowledge skills below are each under 400 lines, with concrete code, BAD/GOOD anti-patterns and a decision guide.
 
 | Category | Skills | What Claude learns |
 |----------|--------|--------------------|
 | **Architecture** | [architecture-advisor](../skills/architecture-advisor/SKILL.md), [modular-slices](../skills/modular-slices/SKILL.md) | Modular slices by default: modules with contracts projects, feature folders, `IEndpoint` + `IHandler`, per-module outbox, architecture tests. The advisor's `references/` cover single-project VSA, Clean Architecture, DDD and solution structure for when the questionnaire points there |
-| **Core language** | [modern-csharp](../skills/modern-csharp/SKILL.md) | Primary constructors, collection expressions, `field` keyword, records, pattern matching, spans |
+| **Core language** | [modern-csharp](../skills/modern-csharp/SKILL.md) | Primary constructors, collection expressions, `field` keyword, records, pattern matching, null safety, async and disposal |
 | **Web / API** | [minimal-api](../skills/minimal-api/SKILL.md), [authentication](../skills/authentication/SKILL.md), [openapi](../skills/openapi/SKILL.md) | `MapGroup`, `TypedResults`, endpoint filters, API versioning, JWT/OIDC, built-in OpenAPI with Scalar |
 | **API security** | [resource-authorization](../skills/resource-authorization/SKILL.md), [api-hardening](../skills/api-hardening/SKILL.md), [rate-limiting](../skills/rate-limiting/SKILL.md) | Owner-scoped queries and 404 for other users' data, resource-based handlers, EF Core 10 named owner/tenant filters; HSTS, forwarded headers with `KnownIPNetworks`, strict CORS, body limits, security headers; per-caller rate limits, strict auth-endpoint policy, 429 + `Retry-After`, multi-instance behaviour |
-| **Data** | [ef-core](../skills/ef-core/SKILL.md) | No repository wrappers. Compiled queries, interceptors, `ExecuteUpdateAsync`, value converters |
+| **Data** | [ef-core](../skills/ef-core/SKILL.md) | No repository wrappers in new code. Compiled queries, interceptors, `ExecuteUpdateAsync`, value converters |
 | **Resilience** | [error-handling](../skills/error-handling/SKILL.md), [resilience](../skills/resilience/SKILL.md), [caching](../skills/caching/SKILL.md), [messaging](../skills/messaging/SKILL.md) | TypedResults + ProblemDetails, Polly v8 pipelines and typed HTTP clients, `HybridCache`, built-in outbox/inbox, Hangfire, broker clients, Rebus |
 | **Observability** | [logging](../skills/logging/SKILL.md), [opentelemetry](../skills/opentelemetry/SKILL.md) | Health checks, correlation IDs, Serilog structured logging, OpenTelemetry traces and metrics |
 | **Testing** | [testing](../skills/testing/SKILL.md) | xUnit v3, `WebApplicationFactory`, `Testcontainers`, Verify snapshots |
 | **DevOps** | [docker](../skills/docker/SKILL.md), [ci-cd](../skills/ci-cd/SKILL.md), [aspire](../skills/aspire/SKILL.md) | Multi-stage builds, Dockerfile-less SDK publishing, GitHub Actions, Aspire orchestration |
 | **Console and desktop** | [console-cli](../skills/console-cli/SKILL.md), [desktop-mvvm](../skills/desktop-mvvm/SKILL.md), [native-aot](../skills/native-aot/SKILL.md) | System.CommandLine 2.x, exit codes and stdout/stderr discipline, CommunityToolkit.Mvvm, WPF and Avalonia, Native AOT and trimming |
 | **Cross-cutting** | [dependency-injection](../skills/dependency-injection/SKILL.md), [configuration](../skills/configuration/SKILL.md) | Keyed services, Options pattern, secrets management |
-| **Learning** | [instinct-system](../skills/instinct-system/SKILL.md) | Confidence-scored instincts, convention detection, correction capture. Operations (status, export, import) are modes of this skill, which only the user can start by typing `/instinct-system`: for example "show instincts", "export instincts" or "import instincts" |
 
-The workflow skills are [dotnet-init](../skills/dotnet-init/SKILL.md), [spec](../skills/spec/SKILL.md), [verify](../skills/verify/SKILL.md), [tdd](../skills/tdd/SKILL.md), [scaffold](../skills/scaffold/SKILL.md), [code-review](../skills/code-review/SKILL.md), [build-fix](../skills/build-fix/SKILL.md), [migrate](../skills/migrate/SKILL.md), [de-sloppify](../skills/de-sloppify/SKILL.md), [wrap-up](../skills/wrap-up/SKILL.md) and [doctor](../skills/doctor/SKILL.md). `dotnet-init`, `wrap-up` and `doctor` are slash-only: you type them, and their descriptions cost nothing per session. Each carries its methodology inline.
+The slash commands are [dotnet-audit](../skills/dotnet-audit/SKILL.md), [scaffold](../skills/scaffold/SKILL.md), [migrate](../skills/migrate/SKILL.md), [dotnet-init](../skills/dotnet-init/SKILL.md) and [doctor](../skills/doctor/SKILL.md). `dotnet-init` and `doctor`, like the `desktop-mvvm` and `native-aot` knowledge skills, are slash-only: you type them, and their descriptions cost nothing per session.
 
 For parallel worktrees, plan mode, subagent patterns and context discipline, see [claude-code-workflow.md](claude-code-workflow.md). Measured token savings come from the Stats CLI; see [Measuring token savings](../mcp/CWM.RoslynNavigator/README.md#measuring-token-savings).
 
@@ -115,14 +114,14 @@ The 8 rules total a few hundred lines. They are not auto-loaded by the plugin (p
 
 | Rule | Enforces |
 |------|----------|
-| [coding-style](../.claude/rules/coding-style.md) | C# 14 conventions, file-scoped namespaces, primary constructors, sealed, records |
-| [architecture](../.claude/rules/architecture.md) | Modular slices by default, no repository over EF, one `IEndpoint` per feature, dependency direction |
+| [coding-style](../.claude/rules/coding-style.md) | `.editorconfig` first, modern C# in new files, null safety, async correctness, lifetimes, disposal |
+| [architecture](../.claude/rules/architecture.md) | The repository's architecture first, modular slices for new apps only, dependency direction |
 | [security](../.claude/rules/security.md) | No hardcoded secrets, parameterized queries, explicit auth, HTTPS |
 | [testing](../.claude/rules/testing.md) | Integration-first, WebApplicationFactory + Testcontainers, AAA pattern |
 | [performance](../.claude/rules/performance.md) | CancellationToken propagation, TimeProvider, IHttpClientFactory, HybridCache |
 | [error-handling](../.claude/rules/error-handling.md) | TypedResults unions, ProblemDetails with stable codes, no broad catch, boundary validation |
 | [packages](../.claude/rules/packages.md) | Latest stable NuGet versions, never versions from training data |
-| [workflow](../.claude/rules/workflow.md) | MCP-first navigation, subagent and model selection, conventional commits, hooks never skipped |
+| [workflow](../.claude/rules/workflow.md) | The repository's own commands, Roslyn tools for symbols, expand/contract migrations, evidence before done |
 
 The Cursor rules file (`.cursor/rules/dotnet-rules.md`) and the session-start digest are generated from these files (`.github/scripts/generate_cursor_rules.py`, `.github/scripts/generate_session_context.py`); CI fails when they are stale.
 
@@ -165,7 +164,7 @@ Four hooks run automatically (declared in `hooks/hooks.json`). The rest are git 
 
 | Script | Kind | What it does |
 |------|-------|-------------|
-| `session-start.sh` | Claude Code hook, SessionStart (startup, clear, compact) | In a .NET repo, adds the skill index and a digest of the 8 rules (about 1.8k tokens). Prints nothing elsewhere. `CWM_SESSION_CONTEXT=off` disables it |
+| `session-start.sh` | Claude Code hook, SessionStart (startup, clear, compact) | In a .NET repo, adds the skill index and a digest of the 8 rules (about 2k tokens). Prints nothing elsewhere. `CWM_SESSION_CONTEXT=off` disables it |
 | `pre-bash-guard.sh` | Optional, not wired in this fork ([ADR-009](../knowledge/decisions/009-repository-first-fork.md)); PreToolUse (Bash) | Parses each command and blocks destructive ones (force push, `reset --hard`, `clean -f`, `rm -rf` outside build output) and machine-wide ones (`pkill`, `dotnet build-server shutdown`, deleting NuGet caches). A command that only mentions one, like a grep pattern or commit message, passes ([ADR-007](../knowledge/decisions/007-command-word-guard.md)) |
 | `post-edit-format.sh` + `stop-format.sh` | Claude Code hooks, PostToolUse (`*.cs`) and Stop | Queue each edited C# file, then format the turn's files once when Claude stops, with `dotnet format` or CSharpier when the repo uses it (`CWM_POST_EDIT_FORMAT=edit` formats per edit, `=off` disables it) |
 | `post-scaffold-restore.sh` | Claude Code hook, PostToolUse (`*.csproj`) | Runs `dotnet restore` after project file changes |
@@ -189,7 +188,7 @@ Four hooks run automatically (declared in `hooks/hooks.json`). The rest are git 
 
 ## Knowledge base
 
-Reference documents updated per .NET release. They are not skills; agents and templates point to them.
+Reference documents updated per .NET release. They are not skills; skills and templates point to them.
 
 | Document | Purpose |
 |----------|---------|
@@ -220,21 +219,20 @@ Claude Code is the only platform the evals, hook tests and SessionStart hook cov
 
 | Platform | Config file | What it provides |
 |----------|------------|-----------------|
-| **Claude Code** | `.claude-plugin/plugin.json` | Full integration: skills, agents, hooks, MCP |
+| **Claude Code** | `.claude-plugin/plugin.json` | Full integration: skills, hooks, MCP |
 | **Cursor** | `.cursor/rules/dotnet-rules.md` | Consolidated .NET rules, generated from `.claude/rules/` |
-| **Codex CLI** | `.codex/AGENTS.md` | Agent configuration pointing to skills and agents |
-| **OpenCode** | `opencode.json` + `.opencode/AGENTS.md` | Roslyn MCP server, consolidated rules, agent and skill catalog |
-| **Kimi Code** | `.kimi-plugin/plugin.json` | Skills, agents and the Roslyn MCP server. Install with `/plugins install https://github.com/codewithmukesh/dotnet-agent-kit` |
-| **APM** (Claude, Copilot, Cursor, Codex) | Repo layout as-is | `apm install codewithmukesh/dotnet-agent-kit --target <tool>` |
+| **Codex CLI** | `.codex/AGENTS.md` | Configuration pointing to the skills |
+| **OpenCode** | `opencode.json` + `.opencode/AGENTS.md` | Roslyn MCP server, consolidated rules, skill catalog |
+| **Kimi Code** | `.kimi-plugin/plugin.json` | Skills and the Roslyn MCP server. Install with `/plugins install https://github.com/JDetmar/dotnet-agent-kit` |
+| **APM** (Claude, Copilot, Cursor, Codex) | Repo layout as-is | `apm install JDetmar/dotnet-agent-kit --target <tool>` |
 
 ## Repository structure
 
 ```
 dotnet-agent-kit/
 ├── CLAUDE.md                    # Instructions for developing THIS repo
-├── AGENTS.md                    # Agent routing and orchestration
-├── agents/                      # 3 agents
-├── skills/                      # 37 skills (11 are slash-command workflows)
+├── AGENTS.md                    # Skill routing
+├── skills/                      # 30 skills (5 are slash commands)
 ├── .claude/rules/               # 8 rules
 ├── templates/                   # 7 drop-in CLAUDE.md templates
 ├── knowledge/                   # Reference documents and ADRs
@@ -257,6 +255,6 @@ dotnet-agent-kit/
 | Guide | Content |
 |-------|---------|
 | [How I Use dotnet-agent-kit](https://codewithmukesh.com/blog/dotnet-agent-kit-guide/) | Install, update, first session, everyday workflow, Roslyn token savings, FAQ, troubleshooting |
-| [Shorthand guide](shorthand-guide.md) | Quick reference: commands, skills, agents, hooks and MCP tools |
-| [Longform guide](longform-guide.md) | Workflows, token optimization, autonomous patterns, troubleshooting |
+| [Shorthand guide](shorthand-guide.md) | Quick reference: commands, skills, hooks and MCP tools |
+| [Longform guide](longform-guide.md) | Setup, token optimization, auditing, troubleshooting |
 | [Claude Code workflow](claude-code-workflow.md) | Worktrees, plan mode, subagents, context discipline |

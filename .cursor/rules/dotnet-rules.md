@@ -44,7 +44,10 @@ public sealed class OrdersController(IOrderService orders) : ControllerBase
 - **New classes are `sealed` unless designed for inheritance, and `internal` unless another project uses them.** Smaller surface, fewer accidental dependencies.
 - **Parse untrusted input into precise types and make illegal states unrepresentable.** (ES-021)
 - **`Async` suffix on methods returning `Task`/`ValueTask`, except controller actions and tests.** MVC strips the suffix from action names, and tests are named for behaviour.
-- **Never block on async (`.Result`, `.Wait()`, `GetAwaiter().GetResult()`).** It starves the thread pool and can deadlock.
+- **Keep nullable reference types on, and fix a warning at its source; every `!` needs a reason the compiler can't see.** Prefer `required` members and a check at the boundary.
+- **Never block on async (`.Result`, `.Wait()`, `GetAwaiter().GetResult()`), write `async void` outside event handlers, or leave a `Task` unobserved.** It starves the thread pool, crashes the process or loses the exception.
+- **Never let a singleton hold a scoped service, or run two operations at once on one `DbContext`.** Create a scope per unit of work with `IServiceScopeFactory`.
+- **Dispose what you create with `using` / `await using`, and never dispose what DI injected.**
 - **Names reveal intent; comments explain why, not what.** (ES-033)
 
 ```csharp
@@ -67,7 +70,8 @@ public Order Get(Guid id) => _db.Orders.FindAsync(id).Result;
 - **Expected failures are explicit outcomes.** Use the repository's own form. Where none exists, return a `TypedResults` union from minimal API handlers and `Result<T>` elsewhere.
 - **New HTTP APIs return ProblemDetails (RFC 9457) with a stable `code` extension.** Clients switch on codes; detail text changes.
 - **Every web host handles unexpected exceptions in one place and leaks no internals.** `AddProblemDetails()` with `UseExceptionHandler()`, or the repository's middleware.
-- **Never leave a `catch` empty, and catch `Exception` only at an outer boundary.** A degraded result must be visible and diagnosable (ES-034).
+- **Never leave a `catch` empty, and catch `Exception` only at an outer boundary; rethrow with `throw;`, and never treat the caller's own cancellation as a failure (a timeout is one).** A degraded result must be visible and diagnosable (ES-034).
+- **Log with message templates or `[LoggerMessage]`, never interpolated strings, and log a failure once, where it is handled.**
 - **Every remote call has a deadline; retry only when repeating it is safe, with a bounded count, backoff and jitter.** `AddStandardResilienceHandler()` retries POST too: call `options.Retry.DisableForUnsafeHttpMethods()` or send an idempotency key (ES-043, ES-044).
 - **Anything that records money, entitlements or must-not-lose data tolerates retries and concurrent double submission.** Use a unique constraint or idempotency key in one transaction, and test it concurrently (ES-022).
 - **Validate at the edges, not again inside internal methods.**
@@ -190,6 +194,4 @@ options.UseInMemoryDatabase("TestDb");
 - **Load the matching skill before writing .NET code; where its samples assume another architecture, keep its API knowledge and the repository's structure.**
 - **Schema changes are expand/contract and forward-only: never drop or rename a column in the deploy that stops using it.** See the `migrate` skill (ES-014).
 - **Never call work done without evidence: the repository's build and tests, run and green.** If a check could not run, say so (ES-037).
-- **Keep each commit to one logical change with its tests, in the repository's commit format.**
-- **Never bypass hooks (`--no-verify`), force-push a shared branch or discard uncommitted work without asking.** Fix what the hook reports.
 - **Accept the formatter's changes to the lines you edited.**

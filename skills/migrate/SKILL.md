@@ -6,7 +6,7 @@ description: >
   licence traps like MediatR v13+). Use for "add migration", "update database",
   "schema change", ".NET upgrade", "outdated packages", "nuget audit". Do NOT
   use for entity or query design (use ef-core) or a full security scan (use
-  /verify security).
+  /dotnet-audit security).
 ---
 
 # /migrate
@@ -192,6 +192,5 @@ Claude: Checking migration state...
 ## Related
 
 - `ef-core` — entity configuration, query patterns, migration internals
-- `/verify` — full verification pipeline after migration work
-- `/wrap-up checkpoint` — commit a safe state before risky migrations
+- `/dotnet-audit code` — finds bulk updates that bypass `SaveChanges`, and half-finished writes
 - `knowledge/package-recommendations.md` — vetted packages and licensing detail

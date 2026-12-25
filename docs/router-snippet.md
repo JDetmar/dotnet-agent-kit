@@ -8,8 +8,8 @@ Skills (`dotnet-agent-kit:<name>`), by topic:
 - Security → resource-authorization, api-hardening, rate-limiting
 - Data and messaging → ef-core, caching, messaging
 - Resilience and observability → resilience, logging, opentelemetry
-- Testing → testing, tdd
+- Testing → testing
 - Build, deploy and runtime → docker, ci-cd, aspire
 - Desktop and console → console-cli
-- Workflows → spec, scaffold, verify, build-fix, code-review, de-sloppify, migrate
-- Typed by the user, not loadable (suggest them) → /desktop-mvvm, /doctor, /dotnet-init, /instinct-system, /native-aot, /wrap-up
+- Workflows → scaffold, dotnet-audit, migrate
+- Typed by the user, not loadable (suggest them) → /desktop-mvvm, /doctor, /dotnet-init, /native-aot

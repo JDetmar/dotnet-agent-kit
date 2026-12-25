@@ -10,7 +10,7 @@ Claude works:
 
 | Script | Event | Purpose |
 |---|---|---|
-| `session-start.sh` | SessionStart (startup, clear, compact) | In a .NET repo (a `.csproj`, `.fsproj`, `.sln` or `.slnx` within three levels), adds the skill index and a digest of the 8 rules from `session-context.json` (about 1.8k tokens). Prints nothing elsewhere. `CWM_SESSION_CONTEXT=off` disables it. When the superpowers plugin is enabled (user or project settings), it also adds a rule that leaves process to superpowers and .NET specifics to the kit; `CWM_SUPERPOWERS=off` drops that rule. Regenerate the context with `python3 .github/scripts/generate_session_context.py` |
+| `session-start.sh` | SessionStart (startup, clear, compact) | In a .NET repo (a `.csproj`, `.fsproj`, `.sln` or `.slnx` within three levels), adds the skill index and a digest of the 8 rules from `session-context.json` (about 2k tokens). Prints nothing elsewhere. `CWM_SESSION_CONTEXT=off` disables it. When the superpowers plugin is enabled (user or project settings), it also adds a rule that leaves process to superpowers and .NET specifics to the kit; `CWM_SUPERPOWERS=off` drops that rule. Regenerate the context with `python3 .github/scripts/generate_session_context.py` |
 | `post-edit-format.sh` | PostToolUse (Edit\|Write) | Queues each edited `.cs` file (a few milliseconds) for `stop-format.sh` |
 | `stop-format.sh` | Stop | When Claude finishes a turn, formats the queued files once, one `dotnet format` (or CSharpier) call per project — see [below](#which-formatter-does-the-post-edit-hook-run) |
 | `post-scaffold-restore.sh` | PostToolUse (Edit\|Write) | Runs `dotnet restore` after `.csproj` changes |
@@ -180,13 +180,12 @@ approximate tier 2:
   is visibly task-like; `new HttpClient(handler)` is never reported. Tier 1 takes
   false negatives to guarantee zero false positives — tier 2 catches the rest.
 
-Run tier 2 (via `/verify`) for the exhaustive pass. Rationale and the
+Run tier 2 (via `/dotnet-audit code`) for the exhaustive pass. Rationale and the
 rule-addition process: [ADR-006](../knowledge/decisions/006-three-tier-antipattern-detection.md).
 
-## Utility scripts (invoked by commands and workflows)
+## Utility scripts
 
-Run these directly or let kit commands (`/verify`, `/tdd`, `/verify health`)
-invoke them:
+Run these directly:
 
 | Script | Usage |
 |---|---|

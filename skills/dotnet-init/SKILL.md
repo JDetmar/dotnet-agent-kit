@@ -121,8 +121,8 @@ Plugins cannot ship always-loaded rules. The kit's session hook adds a short dig
   Don't add a project .mcp.json for it; just check `dotnet --version` is 10 or later
 → For existing projects:
   - Verify the solution file is discoverable
-  - Run a quick health check to establish baseline
-  - Report: "Project initialized. Run /verify health to see your baseline."
+  - Run `dotnet build` and note existing errors and warnings
+  - Report: "Project initialized. Run /dotnet-audit to check the existing code."
 → For greenfield projects:
   - Verify dotnet build succeeds on the scaffolded solution
   - Report: "Project created. Run /scaffold to add your first feature."
@@ -152,7 +152,7 @@ Claude: Detected:
   Recommendation: modular slices (one module per business area)
   Generated: ./CLAUDE.md (MyApp + modular slices + PostgreSQL + JWT)
   Copy the kit's 8 rules into .claude/rules/? > Yes → 8 copied
-  Run /verify health to see your baseline.
+  Run /dotnet-audit to check the existing code.
 ```
 
 ## Example — Greenfield Project
@@ -185,6 +185,5 @@ Claude: No .sln or .csproj found. Let's set up a new project.
 
 ## Related
 
-- `/spec` — Spec and plan before building features
-- `/verify health` — Assess project health after init
+- `/dotnet-audit` — Find defects in the existing code after init
 - `/scaffold` — Scaffold features using the chosen architecture

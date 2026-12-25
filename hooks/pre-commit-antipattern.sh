@@ -10,7 +10,7 @@
 # exemptions match the Roslyn detectors exactly.
 #
 # For exhaustive, semantically precise analysis, use the Roslyn MCP
-# detect_antipatterns tool, or /verify, which runs it.
+# detect_antipatterns tool, or /dotnet-audit code, which runs it.
 #
 # Suppress a line with a trailing "// cwm:ignore" or "// cwm:ignore AP004".
 # Set CWM_ANTIPATTERN_WARN_ONLY=1 to report findings without blocking.

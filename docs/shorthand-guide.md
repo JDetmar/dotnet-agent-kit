@@ -1,6 +1,6 @@
 # dotnet-agent-kit Quick Reference
 
-A compact reference for all components: slash commands, skills, agents, rules, hooks, and MCP tools.
+A compact reference for all components: slash commands, skills, rules, hooks, and MCP tools.
 
 ---
 
@@ -8,29 +8,23 @@ A compact reference for all components: slash commands, skills, agents, rules, h
 
 Workflow skills at `skills/<name>/SKILL.md` — each registers its `/name` automatically (Claude Code merged slash commands into skills).
 
-| Command | Description | Related Skill / Agent |
-|---------|-------------|----------------------|
-| `/dotnet-init` | Project setup (existing or greenfield) — detects or scaffolds, then generates CLAUDE.md | architecture-advisor / -- |
-| `/spec` | Questions until human + AI agree, then the implementation plan, persisted to `docs/specs/` | architecture-advisor / -- |
-| `/scaffold` | Architecture-aware feature scaffolding (templates inline) | modular-slices / -- |
-| `/build-fix` | Bounded build-fix and test-fix loops | -- / build-error-resolver |
-| `/verify` | 7-phase verification pipeline. Modes: `health` (letter grades), `security` (OWASP, secrets, packages, auth, CORS), `architecture` (dependency direction, layer and module leaks) | -- / code-reviewer |
-| `/tdd` | Guided test-driven development workflow | testing / -- |
-| `/code-review` | MCP-powered, blast-radius-prioritized code review, including security and performance | -- / code-reviewer |
-| `/migrate` | EF Core schema, .NET version, and NuGet migrations. `/migrate packages` reports outdated packages, CVEs, license traps | ef-core / -- |
-| `/de-sloppify` | Systematic code cleanup pass | -- / refactor-cleaner |
-| `/wrap-up` | Session handoff lifecycle (end-of-session + session start). `/wrap-up checkpoint` saves mid-session: commit + brief handoff note | -- / -- |
-| `/doctor` | Checks the kit itself: .NET 10 SDK, `dotnet dnx`, bash for the hooks, the navigator, CLAUDE.md and rules, leftover old-name installs | -- / -- |
+| Command | Description | Related skills |
+|---------|-------------|----------------|
+| `/dotnet-audit` | Finds defects that compile cleanly. Modes: `code`, `security`, `architecture` | dependency-injection, ef-core, resource-authorization, api-hardening |
+| `/scaffold` | Feature scaffolding in the architecture it finds (templates inline) | modular-slices |
+| `/migrate` | EF Core schema, .NET version, and NuGet migrations. `/migrate packages` reports outdated packages, CVEs, license traps | ef-core |
+| `/dotnet-init` | Project setup (existing or greenfield): detects or scaffolds, then generates CLAUDE.md | architecture-advisor |
+| `/doctor` | Checks the kit itself: .NET 10 SDK, `dotnet dnx`, bash for the hooks, the navigator, CLAUDE.md and rules, leftover old-name installs | -- |
 
-Instinct operations (status, export, import) are modes of `/instinct-system`, which the user types. `/desktop-mvvm` and `/native-aot` are typed too.
+You type `/dotnet-init`, `/doctor`, `/desktop-mvvm` and `/native-aot` yourself. Claude can also start the other three when a request matches.
 
 ---
 
-## Skills (37 total)
+## Skills (30 total)
 
-11 are the workflow skills listed under Slash Commands above; the remaining 26 are knowledge skills:
+5 are listed under Slash Commands above; the remaining 25 are knowledge skills:
 
-### Knowledge skills (26)
+### Knowledge skills (25)
 
 | Category | Skills |
 |----------|--------|
@@ -45,21 +39,8 @@ Instinct operations (status, export, import) are modes of `/instinct-system`, wh
 | Language | modern-csharp |
 | Console & Desktop | console-cli, desktop-mvvm (WPF and Avalonia), native-aot |
 | Testing | testing |
-| Learning | instinct-system (confidence-scored instincts, convention detection, correction capture, discovery logging; status/export/import modes) |
 
 For context discipline, parallel worktrees and subagent patterns, see `docs/claude-code-workflow.md`.
-
----
-
-## Agents (3)
-
-| Agent | Triggers | Primary Skills |
-|-------|----------|---------------|
-| code-reviewer | "review this code", "PR review", "security review", "performance review", "conventions" | code-review, modern-csharp |
-| build-error-resolver | Build failures, compilation errors | modern-csharp, build-fix |
-| refactor-cleaner | "clean up", "dead code", "refactor", "remove unused" | modern-csharp, de-sloppify |
-
-Everything else (architecture, APIs, EF Core, testing, DevOps, console and desktop) is handled by skills that load on demand.
 
 ---
 
@@ -67,16 +48,16 @@ Everything else (architecture, APIs, EF Core, testing, DevOps, console and deskt
 
 | Rule File | Scope | Key Enforcement |
 |-----------|-------|----------------|
-| `coding-style.md` | All C# files | .editorconfig and analyzers decide, modern C# in new files, no drive-by conversions, precise types |
+| `coding-style.md` | All C# files | .editorconfig and analyzers decide, modern C# in new files, null safety, async correctness, lifetimes, disposal |
 | `architecture.md` | Solution structure | The repository's own architecture wins, modular slices for new apps only, dependency direction, executable boundaries |
 | `security.md` | All code | Threat model first, no secrets, parameterized queries, owner-scoped access, reviewed crypto, no PII in logs |
 | `testing.md` | Test projects | The repository's framework, real database engine, fakes before mocks, determinism, no skipping to get green |
 | `performance.md` | All code | CancellationToken, TimeProvider, IHttpClientFactory, bounded work, safe bulk updates |
 | `error-handling.md` | All code | One error contract, explicit expected failures, no swallowed exceptions, safe retries, idempotent value writes |
 | `packages.md` | NuGet packages | Justify new dependencies, no versions from memory, exact pins, lock files |
-| `workflow.md` | Agent and git workflow | The repository's own commands, Roslyn tools for symbols, expand/contract migrations, evidence before done |
+| `workflow.md` | Working in the repository | The repository's own commands, Roslyn tools for symbols, expand/contract migrations, evidence before done |
 
-All rules have `alwaysApply: true` -- they are enforced on every interaction. Together they are 225 lines. `.cursor/rules/dotnet-rules.md` is generated from them by `.github/scripts/generate_cursor_rules.py`.
+All rules have `alwaysApply: true` -- they are enforced on every interaction. Together they are 227 lines. `.cursor/rules/dotnet-rules.md` is generated from them by `.github/scripts/generate_cursor_rules.py`.
 
 ---
 
@@ -125,21 +106,3 @@ The format, restore and slop-guard scripts are Claude Code hooks (auto-run via `
 | `analyze_change_impact` | Analysis | Callers, implementers and tests affected by a change |
 | `preview_rename` | Analysis | What a semantic rename would change, without writing |
 | `get_workspace_status` | Structure | What is loaded, warm-up progress, load problems |
-
----
-
-## Cross-Reference: Command to Skill to Agent
-
-| Command | Primary Skill(s) | Primary Agent | Support Agent(s) |
-|---------|-----------------|---------------|-------------------|
-| `/dotnet-init` | architecture-advisor | -- | -- |
-| `/spec` | architecture-advisor | -- | -- |
-| `/scaffold` | modular-slices | -- | -- |
-| `/build-fix` | -- | build-error-resolver | -- |
-| `/verify` (`health`, `security`, `architecture` modes) | authentication, resource-authorization, api-hardening, rate-limiting, architecture-advisor | code-reviewer | -- |
-| `/tdd` | testing | -- | -- |
-| `/code-review` | -- | code-reviewer | -- |
-| `/migrate` (`packages` mode) | ef-core | -- | -- |
-| `/de-sloppify` | -- | refactor-cleaner | code-reviewer |
-| `/wrap-up` (`checkpoint` mode) | -- | -- | -- |
-| `/doctor` | -- | -- | -- |

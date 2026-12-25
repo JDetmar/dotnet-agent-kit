@@ -32,8 +32,11 @@ The plugin carries what is true in every .NET repository. Each repository decide
 1. The session context states that precedence first, and the rules are defaults. A conflict with a security, testing or migration rule is reported to the user, not silently resolved.
 2. Rule exceptions go in the bold text, because that is the part the hook carries.
 3. The rules follow the engineering standard and cite its clauses.
-4. `ef-core`, `minimal-api`, `openapi`, `error-handling`, `testing`, `code-review` and the reviewer agent defer to an existing codebase.
-5. `instinct-system`, `desktop-mvvm` and `native-aot` can only be started by the user typing them, so they cost no context until then. They are not deleted, because deletions conflict with every upstream edit to those files.
+4. `ef-core`, `minimal-api`, `openapi`, `error-handling`, `testing` and `dotnet-audit` defer to an existing codebase.
+5. A component belongs in the plugin only if it helps someone write or check .NET code. The owner decided on 2026-12-24 to remove what fails that test:
+   - The skills `code-review`, `de-sloppify`, `spec`, `tdd`, `build-fix`, `instinct-system` and `wrap-up`, and the three agents. They describe general process, which Claude Code and each repository already have.
+   - `verify`, except its security and architecture references. Those became the `dotnet-audit` skill, together with a new reference on async, lifetime, EF Core, null and disposal defects.
+   - `desktop-mvvm` and `native-aot` are about .NET code, so they stay. Only the user can start them, so they cost no context until then.
 6. The Bash guard is not wired up. Permission rules and auto mode already review shell commands, and a second parser adds false blocks. The script, its tests and ADR-007 stay for anyone who wants it.
 7. `plugin.json` and `marketplace.json` have no `version`, so Claude Code identifies an install by its commit. The MCP server keeps upstream's exact NuGet version.
 
@@ -45,10 +48,11 @@ The plugin carries what is true in every .NET repository. Each repository decide
 
 ## Consequences
 
-- Upstream changes arrive by merge and need review each time. Expect conflicts mainly in the rules and in the lines listed above.
+- Upstream changes arrive by merge and need review each time. Expect conflicts mainly in the rules and in the lines listed above. When upstream edits a removed file, keep it removed; check edits to `skills/verify/references/` for facts worth copying into `dotnet-audit`.
+- Someone without their own review or planning workflow gets less from this fork than from upstream.
 - `bump_version.py` does not work here, because the Claude manifests have no version. This fork does not publish the NuGet packages.
-- Upstream's published eval scores do not describe this fork. In a single run per case on 2026-12-23, the fork passed all 8 routing cases and 14 of the 18 quality cases; the four it missed were compared with upstream at three runs each and the scores overlapped. That sample is too small to show a small regression.
-- The two eval cases added here guard against regressions. They do not show an improvement, because upstream passes them as well.
+- Upstream's published eval scores do not describe this fork. Before the removals, in a single run per case on 2026-12-23, the fork passed all 8 routing cases and 14 of the 18 quality cases; the four it missed were compared with upstream at three runs each and the scores overlapped. That sample is too small to show a small regression.
+- `existing-architecture` and `expand-contract` guard against regressions. They do not show an improvement, because upstream passes them as well.
 - Revisit the fork if only a few skills remain in use, or if upstream adopts repository-first rules.
 
 ## Dependency justification (ES-015, ES-017)

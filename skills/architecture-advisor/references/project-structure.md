@@ -270,7 +270,7 @@ dotnet add package Serilog.AspNetCore
 
 ### Re-running workflows owned elsewhere
 
-Initialization and CLAUDE.md generation belong to `dotnet-init`, codebase grading to `/verify health`, upgrades and schema changes to `migrate`. Route there instead of improvising.
+Initialization and CLAUDE.md generation belong to `dotnet-init`, checking existing code to `/dotnet-audit`, upgrades and schema changes to `migrate`. Route there instead of improvising.
 
 ## Decisions
 
@@ -286,5 +286,5 @@ Initialization and CLAUDE.md generation belong to `dotnet-init`, codebase gradin
 | Layered team standard | Domain, Application, Infrastructure, Api |
 | Tech stack question | The defaults table above |
 | "Set this project up for Claude Code" | `dotnet-init` |
-| "How healthy is this codebase?" | `/verify health` |
+| "How healthy is this codebase?" | `/dotnet-audit` |
 | Upgrade .NET or packages | `migrate` |

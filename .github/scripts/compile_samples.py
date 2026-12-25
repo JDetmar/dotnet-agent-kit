@@ -58,6 +58,7 @@ CURATED = [
     "skills/resource-authorization/SKILL.md",
     "skills/api-hardening/SKILL.md",
     "skills/rate-limiting/SKILL.md",
+    "skills/dotnet-audit/references/code.md",
 ]
 
 # Always compiled: the harness stubs (Stubs/Ambient.cs) derive from the kit building blocks.

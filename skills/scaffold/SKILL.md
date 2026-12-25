@@ -26,7 +26,7 @@ The default shape is **modular slices** (ADR-008, `modular-slices` skill). Other
 
 - "Scaffold a [feature]", "create an endpoint for", "add a feature"
 - "Generate CRUD for", "add entity", "new module", "scaffold a module"
-- Starting a new feature after `/spec` has produced an approved plan
+- Starting a new feature from an agreed plan
 - Customizing generation templates or defining what a complete slice includes
 
 ## How
@@ -128,4 +128,4 @@ Checklist: 10/10 | Build: PASS | Tests: 5/5 PASS | Architecture tests: PASS
 - `modular-slices`: the default architecture and its building blocks
 - `architecture-advisor`: single-project slices, Clean Architecture and DDD references
 - `dotnet-init`: set up the project and CLAUDE.md before scaffolding
-- `tdd`: write the feature's tests first, then scaffold to make them pass
+- `testing`: fixtures and patterns for the feature's tests

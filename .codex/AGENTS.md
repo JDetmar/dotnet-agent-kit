@@ -2,16 +2,6 @@
 
 This project uses [dotnet-agent-kit](https://github.com/codewithmukesh/dotnet-agent-kit) for .NET development intelligence.
 
-## Available Agents
-
-Three agents. Domain knowledge (architecture, APIs, EF Core, testing, DevOps, desktop) lives in skills, listed below.
-
-| Agent | File | When to Use |
-|-------|------|-------------|
-| code-reviewer | `agents/code-reviewer.md` | Read-only code review: correctness, maintainability, security, performance, PR review |
-| build-error-resolver | `agents/build-error-resolver.md` | Autonomous build error fixing, iterative compilation repair |
-| refactor-cleaner | `agents/refactor-cleaner.md` | Dead code removal, systematic cleanup, safe refactoring |
-
 ## Skills
 
 Skills live in `skills/<skill-name>/SKILL.md` and follow the Agent Skills open standard.
@@ -20,12 +10,9 @@ Skills live in `skills/<skill-name>/SKILL.md` and follow the Agent Skills open s
 api-hardening, architecture-advisor, aspire, authentication, caching, ci-cd, configuration, console-cli, dependency-injection, desktop-mvvm, docker, ef-core, error-handling, logging, messaging, minimal-api, modern-csharp, modular-slices, native-aot, openapi, opentelemetry, rate-limiting, resilience, resource-authorization, testing
 
 ### Workflow Skills (each registers a slash command and carries its methodology inline)
-build-fix, code-review, de-sloppify, dotnet-init, migrate, scaffold, spec, tdd, verify, wrap-up
+doctor, dotnet-audit, dotnet-init, migrate, scaffold
 
-`/verify` has `health`, `security` and `architecture` modes. `/migrate` has a `packages` mode. `/wrap-up` has a `checkpoint` mode.
-
-### Learning Skills
-instinct-system
+`/dotnet-audit` has `code`, `security` and `architecture` modes. `/migrate` has a `packages` mode.
 
 ## MCP Tools
 
