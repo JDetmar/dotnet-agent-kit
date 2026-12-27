@@ -13,14 +13,14 @@ description: >
 
 ## Core Principles
 
-1. **Minimal APIs are the default.** Use controllers only when migrating legacy code. Minimal APIs are lighter, faster, and compose well with any architecture style.
-2. **One `IEndpoint` per feature, discovered by convention.** Each feature folder has one endpoint class. `Program.cs` calls one discovery method (`app.MapModules()` in a modular app, `app.MapEndpoints()` in a single project) and never changes when features are added.
+1. **Minimal APIs are the default for new hosts.** In a codebase built on controllers, add a controller action like its neighbours; don't mix in a second endpoint style unless the task is to migrate.
+2. **One `IEndpoint` per feature, discovered by convention.** For new hosts; an existing endpoint convention wins. Each feature folder has one endpoint class. `Program.cs` calls one discovery method (`app.MapModules()` in a modular app, `app.MapEndpoints()` in a single project) and never changes when features are added.
 3. **Return `TypedResults` unions.** `Results<Created<T>, ProblemHttpResult>` gives compile-time checking and correct OpenAPI documentation without `.Produces()` calls. `Results.Ok(value)` and `IResult` give neither.
 4. **Metadata over comments.** `.WithName()`, `.WithSummary()` and XML comments on request/response records feed the OpenAPI document.
 
 ## Patterns
 
-### One IEndpoint per Feature (Required Pattern)
+### One IEndpoint per Feature (Default for New Hosts)
 
 The endpoint is a thin adapter: route, authorization, OpenAPI text, and a call to the feature's handler. The full interfaces (`IEndpoint`, `IHandler`, `IModule`) and discovery code are in `skills/modular-slices/references/building-blocks.md`.
 
@@ -258,7 +258,7 @@ var order = await db.Orders
 | New HTTP API with several business areas | `IEndpoint` per feature inside modules + `app.MapModules()` (`modular-slices`) |
 | Small single-area API | `IEndpoint` per feature + `app.MapEndpoints()` (`architecture-advisor`, `references/vertical-slice.md`) |
 | Return type | `TypedResults` union, errors as `ProblemHttpResult` with a stable code |
-| Existing MVC project | Keep controllers, migrate incrementally |
+| Existing MVC project | Keep controllers; migrate only when that is the task |
 | Existing `IEndpointGroup` codebase | Keep it; do not mix both styles in one project |
 | OpenAPI documentation | TypedResults unions + `.WithName()` + `.WithSummary()` |
 | Request validation | One FluentValidation filter factory on the top-level group |

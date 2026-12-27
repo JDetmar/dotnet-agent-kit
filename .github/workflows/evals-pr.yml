@@ -1,6 +1,6 @@
 name: Routing evals
 
-# A cheap guard on every pull request that changes what Claude sees: the 8
+# A cheap guard on every pull request that changes what Claude sees: the 5
 # routing cases, one run each, no baseline arm (about $0.50 on Sonnet). It
 # fails when a workflow skill stops loading for its usual request, the kind of
 # regression a description edit causes. The full suite stays manual
@@ -14,7 +14,6 @@ on:
     branches: [main]
     paths:
       - 'skills/**'
-      - 'agents/**'
       - 'hooks/**'
       - '.claude/rules/**'
       - 'evals/**'

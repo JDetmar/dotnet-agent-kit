@@ -46,10 +46,17 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 public class OrdersDbContext(DbContextOptions<OrdersDbContext> options) : MyApp.Modularity.Persistence.ModuleDbContext(options)
 {
     public DbSet<Order> Orders => Set<Order>();
+    public DbSet<Item> Items => Set<Item>();
 
     protected override void ConfigureModel(ModelBuilder modelBuilder)
     {
     }
+}
+
+public sealed class Item
+{
+    public Guid Id { get; set; }
+    public int Stock { get; set; }
 }
 
 public interface ITenantContext
@@ -104,6 +111,8 @@ public abstract class Ambient
     protected Guid productId;
     protected ApiFixture fixture = null!;
     protected Order order = null!;
+    protected Guid orderId;
+    protected System.Threading.Channels.Channel<Guid> queue = null!;
     protected PlaceOrderRequest request = null!;
     protected IEndpointRouteBuilder endpoints = null!;
     protected Samples.resource_authorization.ICurrentUser user = null!;   // compiled from skills/resource-authorization

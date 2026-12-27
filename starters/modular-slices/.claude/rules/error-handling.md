@@ -1,35 +1,27 @@
 ---
 alwaysApply: true
 description: >
-  Enforces TypedResults unions for expected HTTP failures, ProblemDetails with
-  stable error codes, and boundary-only exception handling in .NET projects.
+  One error contract per API, explicit expected failures, ProblemDetails for new
+  APIs, deliberate exception handling, and safe timeouts and retries.
 ---
 
 # Error Handling Rules
 
-- **Expected failures are return values.** HTTP handlers return a `TypedResults` union such as `Results<Created<OrderResponse>, ProblemHttpResult>`; the compiler checks every branch and OpenAPI documents each status code.
-- **Never throw for not found, conflict or a broken business rule.** Return `Problems.NotFound()`, `Problems.Conflict(code, detail)` or `Problems.RuleBroken(code, detail)`. Exceptions hide control flow.
-- **Use `Result<T>` only outside HTTP handlers** (shared domain services, background jobs, libraries) where callers can't consume HTTP result types.
-- **Every error response is ProblemDetails (RFC 9457) with a stable `code` extension:** `<module>.<reason>` in kebab case for business errors (`orders.already-cancelled`), a general code otherwise (`not-found`, `validation-failed`). Clients switch on codes; detail text changes.
-- **Every web host has `app.UseExceptionHandler()` + `AddProblemDetails()`.** Without it, unhandled exceptions leak stack traces.
-- **Catch `Exception` only at the outermost boundary; never catch-and-rethrow without adding context; never leave a `catch` empty.** Broad or empty catches swallow bugs.
-- **Validate at the edges (request bodies, external responses, config), not again inside internal methods.**
+- **Follow the repository's existing error contract; never introduce a second one.** Status codes, `type` values and error codes are part of a published API, so change them only additively (ES-014).
+- **Expected failures are explicit outcomes.** Use the repository's own form. Where none exists, return a `TypedResults` union from minimal API handlers and `Result<T>` elsewhere.
+- **New HTTP APIs return ProblemDetails (RFC 9457) with a stable `code` extension.** Clients switch on codes; detail text changes.
+- **Every web host handles unexpected exceptions in one place and leaks no internals.** `AddProblemDetails()` with `UseExceptionHandler()`, or the repository's middleware.
+- **Never leave a `catch` empty, and catch `Exception` only at an outer boundary; rethrow with `throw;`, and never treat the caller's own cancellation as a failure (a timeout is one).** A degraded result must be visible and diagnosable (ES-034).
+- **Log with message templates or `[LoggerMessage]`, never interpolated strings, and log a failure once, where it is handled.**
+- **Every remote call has a deadline; retry only when repeating it is safe, with a bounded count, backoff and jitter.** `AddStandardResilienceHandler()` retries POST too: call `options.Retry.DisableForUnsafeHttpMethods()` or send an idempotency key (ES-043, ES-044).
+- **Anything that records money, entitlements or must-not-lose data tolerates retries and concurrent double submission.** Use a unique constraint or idempotency key in one transaction, and test it concurrently (ES-022).
+- **Validate at the edges, not again inside internal methods.**
 
 ```csharp
-// DO
-internal sealed class CancelOrderHandler(OrdersDbContext db) : IHandler
-{
-    public async Task<Results<NoContent, ProblemHttpResult>> HandleAsync(Guid id, CancellationToken ct)
-    {
-        var order = await db.Orders.FindAsync([id], ct);
-        if (order is null) return Problems.NotFound();
-        if (order.IsCancelled) return Problems.Conflict("orders.already-cancelled", "Order is already cancelled.");
-        order.Cancel();
-        await db.SaveChangesAsync(ct);
-        return TypedResults.NoContent();
-    }
-}
+// DO: the write is not retried blindly
+services.AddHttpClient("payments").AddStandardResilienceHandler(options =>
+    options.Retry.DisableForUnsafeHttpMethods());
 
 // DON'T
-if (order is null) throw new NotFoundException($"Order {id} not found");
+// try { await payments.ChargeAsync(order, ct); } catch { }
 ```

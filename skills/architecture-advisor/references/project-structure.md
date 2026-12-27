@@ -202,7 +202,7 @@ Recommend a default, give the trade-off in one line, and let the user override. 
 | Caching | `HybridCache` | Built in, stampede protection, L1 + L2 | Add Redis only as its L2 backend |
 | Messaging | Built-in per-module outbox/inbox | Transactional events with no broker | Azure Service Bus or RabbitMQ client when events leave the process |
 | Observability | Serilog + OpenTelemetry | Structured logs and traces from day one are cheap; retrofitting is not | Plain `ILogger` for throwaway tools |
-| Resilience | `AddStandardResilienceHandler()` (Polly v8) | One line for production-grade HTTP defaults | Hand-built pipelines for special cases |
+| Resilience | `AddStandardResilienceHandler` with `DisableForUnsafeHttpMethods()` (Polly v8) | One line for production-grade HTTP defaults | Hand-built pipelines for special cases |
 | API docs | Built-in OpenAPI + Scalar | Framework-maintained; no Swashbuckle | None |
 | Testing | xUnit v3 + Testcontainers | Real database in tests | None: no in-memory providers |
 
@@ -270,7 +270,7 @@ dotnet add package Serilog.AspNetCore
 
 ### Re-running workflows owned elsewhere
 
-Initialization and CLAUDE.md generation belong to `dotnet-init`, codebase grading to `/verify health`, upgrades and schema changes to `migrate`. Route there instead of improvising.
+Initialization and CLAUDE.md generation belong to `dotnet-init`, checking existing code to `/dotnet-audit`, upgrades and schema changes to `migrate`. Route there instead of improvising.
 
 ## Decisions
 
@@ -286,5 +286,5 @@ Initialization and CLAUDE.md generation belong to `dotnet-init`, codebase gradin
 | Layered team standard | Domain, Application, Infrastructure, Api |
 | Tech stack question | The defaults table above |
 | "Set this project up for Claude Code" | `dotnet-init` |
-| "How healthy is this codebase?" | `/verify health` |
+| "How healthy is this codebase?" | `/dotnet-audit` |
 | Upgrade .NET or packages | `migrate` |

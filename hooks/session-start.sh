@@ -48,7 +48,7 @@ sp_enabled() {
 }
 sp="${CWM_SUPERPOWERS:-auto}"
 if [[ "$sp" == "on" ]] || { [[ "$sp" == "auto" ]] && sp_enabled; }; then
-  notes+='\n\nThe superpowers plugin is also enabled. Split the work so no process runs twice: superpowers owns how to work (brainstorming, writing-plans, executing-plans, test-driven-development, systematic-debugging, requesting-code-review, verification-before-completion). dotnet-agent-kit owns .NET knowledge: load its knowledge skills (ef-core, testing, minimal-api and the rest) for what the code should look like, inside whatever superpowers process is running. Do not load dotnet-agent-kit:spec when brainstorming or writing-plans covers the task, or dotnet-agent-kit:tdd for the loop itself (load dotnet-agent-kit:testing for the xUnit v3 and Testcontainers patterns instead). dotnet-agent-kit:code-review adds the .NET checks to a superpowers review rather than replacing it. The kit commands /verify, /migrate, /scaffold, /build-fix, /de-sloppify and /doctor have no superpowers equivalent; use them as usual, and /verify is the .NET command set that verification-before-completion asks for.'
+  notes+='\n\nThe superpowers plugin is also enabled. Split the work so no process runs twice: superpowers owns how to work (brainstorming, writing-plans, executing-plans, test-driven-development, systematic-debugging, requesting-code-review, verification-before-completion). dotnet-agent-kit owns .NET knowledge: load its knowledge skills (ef-core, testing, minimal-api and the rest) for what the code should look like, inside whatever superpowers process is running. The kit commands /dotnet-audit, /migrate, /scaffold and /doctor have no superpowers equivalent; use them as usual.'
 fi
 
 if [[ -n "$notes" ]]; then

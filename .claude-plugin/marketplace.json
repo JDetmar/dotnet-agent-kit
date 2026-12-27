@@ -5,14 +5,13 @@
     "url": "https://codewithmukesh.com"
   },
   "metadata": {
-    "description": "The definitive companion for .NET developers using Claude Code and other AI coding agents"
+    "description": "Helps Claude Code and other AI coding agents write good .NET code"
   },
   "plugins": [
     {
       "name": "dotnet-agent-kit",
       "source": "./",
-      "description": "37 skills (incl. 11 slash-command workflows), 3 agents, 8 rules, 7 templates, 24-tool Roslyn MCP server for .NET 10 / C# 14",
-      "version": "0.15.0",
+      "description": "30 skills (incl. 5 slash-command workflows), 8 rules, 7 templates, 24-tool Roslyn MCP server for .NET 10 / C# 14",
       "license": "MIT",
       "keywords": [
         "dotnet",

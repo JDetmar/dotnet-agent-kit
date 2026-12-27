@@ -50,24 +50,6 @@ body:
     validations:
       required: true
 
-  - type: dropdown
-    id: agent
-    attributes:
-      label: Primary Agent
-      description: Which agent would primarily use this skill?
-      options:
-        - dotnet-architect
-        - api-designer
-        - ef-core-specialist
-        - test-engineer
-        - security-auditor
-        - performance-analyst
-        - devops-engineer
-        - code-reviewer
-        - New agent needed
-    validations:
-      required: true
-
   - type: textarea
     id: references
     attributes:

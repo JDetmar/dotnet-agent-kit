@@ -81,9 +81,9 @@ public sealed partial class OrdersViewModel(IOrderService orders, TimeProvider c
 Load these dotnet-agent-kit skills for context:
 
 - `modern-csharp` — C# 14 language features and idioms
-- `desktop-mvvm` — CommunityToolkit.Mvvm, Generic Host, threading, navigation, messaging
+- `/desktop-mvvm` (typed by the user) — CommunityToolkit.Mvvm, Generic Host, threading, navigation, messaging
 - `avalonia` — Compiled bindings, controls, ControlThemes, cross-platform services (Avalonia projects)
-- `native-aot` — AOT/trimming (Avalonia only)
+- `/native-aot` (typed by the user) — AOT/trimming (Avalonia only)
 - `dependency-injection` — Service lifetimes and registration
 - `configuration` — Options pattern and user settings
 - `testing` — xUnit v3 patterns

@@ -2,16 +2,6 @@
 
 This project uses [dotnet-agent-kit](https://github.com/codewithmukesh/dotnet-agent-kit) for .NET development intelligence.
 
-## Available Agents
-
-Three agents. Domain knowledge (architecture, APIs, EF Core, testing, DevOps, desktop) lives in skills, listed below.
-
-| Agent | File | When to Use |
-|-------|------|-------------|
-| code-reviewer | `agents/code-reviewer.md` | Read-only code review: correctness, maintainability, security, performance, PR review |
-| build-error-resolver | `agents/build-error-resolver.md` | Autonomous build error fixing, iterative compilation repair |
-| refactor-cleaner | `agents/refactor-cleaner.md` | Dead code removal, systematic cleanup, safe refactoring |
-
 ## Skills
 
 Skills live in `skills/<skill-name>/SKILL.md` and follow the Agent Skills open standard.
@@ -20,12 +10,9 @@ Skills live in `skills/<skill-name>/SKILL.md` and follow the Agent Skills open s
 api-hardening, architecture-advisor, aspire, authentication, caching, ci-cd, configuration, console-cli, dependency-injection, desktop-mvvm, docker, ef-core, error-handling, logging, messaging, minimal-api, modern-csharp, modular-slices, native-aot, openapi, opentelemetry, rate-limiting, resilience, resource-authorization, testing
 
 ### Workflow Skills (each registers a slash command and carries its methodology inline)
-build-fix, code-review, de-sloppify, dotnet-init, migrate, scaffold, spec, tdd, verify, wrap-up
+doctor, dotnet-audit, dotnet-init, migrate, scaffold
 
-`/verify` has `health`, `security` and `architecture` modes. `/migrate` has a `packages` mode. `/wrap-up` has a `checkpoint` mode.
-
-### Learning Skills
-instinct-system
+`/dotnet-audit` has `code`, `security` and `architecture` modes. `/migrate` has a `packages` mode.
 
 ## MCP Tools
 
@@ -56,10 +43,10 @@ Always prefer MCP tools over reading full source files to conserve context windo
 Always-applied coding conventions live in `.claude/rules/`:
 
 - `coding-style.md` -- C# 14 style, naming, file organization
-- `architecture.md` -- Modular slices, dependency direction, feature folders, data access
+- `architecture.md` -- The repository's architecture first, defaults for new apps, dependency direction
 - `security.md` -- Secrets, input validation, auth, transport security
-- `testing.md` -- Integration-first, xUnit v3, Testcontainers, AAA
+- `testing.md` -- The repository's framework, real database engine, fakes before mocks
 - `performance.md` -- CancellationToken, TimeProvider, caching, async
-- `error-handling.md` -- TypedResults unions, ProblemDetails with stable codes, exception boundaries
-- `packages.md` -- Latest stable NuGet versions, central package management
-- `workflow.md` -- MCP-first tools, subagent and model selection, conventional commits, hooks
+- `error-handling.md` -- One error contract, explicit failures, safe retries, exception boundaries
+- `packages.md` -- Justified dependencies, exact versions, lock files, central package management
+- `workflow.md` -- The repository's commands, Roslyn tools, expand/contract migrations, evidence before done

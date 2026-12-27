@@ -1,32 +1,31 @@
 ---
 alwaysApply: true
 description: >
-  Hard security lines for .NET projects: no secrets in source, parameterized
-  SQL, explicit auth on every endpoint, owner-scoped data access, trusted
-  proxies only, rate-limited auth endpoints, HTTPS, explicit CORS, no PII in logs.
+  Security lines for .NET projects: threat model first, no secrets in source,
+  parameterized SQL, explicit and owner-scoped authorization, no PII in logs,
+  reviewed cryptography, trusted proxies, rate limits and strict CORS.
 ---
 
 # Security Rules
 
-- **Never put secrets in source, appsettings files or commits.** Use `dotnet user-secrets` locally and Key Vault or environment variables when deployed. Git history keeps secrets forever.
+- **Before changing auth, trust boundaries, sensitive data or value movement, update the threat model.** It comes before the code, scaled to the risk (ES-023).
+- **Never put secrets in source, appsettings files, logs or commits.** Use `dotnet user-secrets` locally and a secret store or environment variables when deployed (ES-024).
+- **Never log PII, PHI, credentials or tokens at any level.** Log a server-generated ID instead (ES-025).
 - **Never build SQL by string concatenation.** EF Core LINQ and `SqlQuery($"...")` interpolation are parameterized; `ExecuteSqlRaw` with `+` is not.
-- **Every endpoint states its auth explicitly** (`RequirePermission(...)`, `RequireAuthorization(...)` or `AllowAnonymous()`). Relying on a global default hides who can call what.
-- **Scope every by-id query on user-owned data to the caller, and answer another user's row with 404.** Take the owner from the token, never the request; a 403 confirms the ID exists. See the `resource-authorization` skill.
-- **Behind a proxy, `UseForwardedHeaders()` runs first and trusts only `KnownProxies` / `KnownIPNetworks`.** Otherwise scheme, redirects and client IPs are wrong, or any client can spoof its IP.
-- **Rate-limit login, token and password-reset endpoints per IP, and return 429 with `Retry-After`.** They are the brute-force target. See the `rate-limiting` skill.
-- **HTTPS everywhere:** `UseHsts()` + `UseHttpsRedirection()` in production.
-- **CORS lists explicit origins; never `AllowAnyOrigin()` in production.**
-- **Never log PII or tokens at Information or above.** Log aggregators are widely readable; use IDs instead of emails and names.
-- **Use the Data Protection API for encrypting data at rest; never write your own crypto.**
-- **Validate all external input at the boundary** (FluentValidation or built-in validation) before it reaches handlers.
+- **Every endpoint states its auth explicitly, in the repository's own style.** `[Authorize]`, `RequireAuthorization(...)` or a deliberate anonymous marker.
+- **Scope every by-id query on user-owned data to the caller: 404 for a row they may not see, 403 only for one they may see but not change.** Take the owner from the token, never the request. Wider access, such as admin, needs its own explicit permission. See the `resource-authorization` skill.
+- **Never invent cryptography or replace the repository's reviewed scheme.** Use it as designed, or a vetted platform API where there is none. Changing it needs an ADR and a threat model.
+- **Behind a proxy, `UseForwardedHeaders()` runs first and trusts only `KnownProxies` / `KnownIPNetworks`.** Otherwise any client can spoof its IP.
+- **Rate-limit login, token, password-reset and expensive endpoints per caller, and return 429 with `Retry-After`.** See the `rate-limiting` skill (ES-026).
+- **Encrypt traffic in transit, and list explicit CORS origins; never `AllowAnyOrigin()` in production.**
+- **Validate all external input at the boundary, with limits on size and rate.** (ES-026)
 
 ```csharp
 // DO
-var conn = builder.Configuration.GetConnectionString("Default");
-var orders = await db.Database.SqlQuery<Order>($"SELECT * FROM orders WHERE id = {id}").ToListAsync(ct);
 var mine = await db.Orders.Where(o => o.Id == id && o.OwnerId == user.Id).FirstOrDefaultAsync(ct);
+// log.LogInformation("Receipt {ObjectKey} stored", objectKey);
 
 // DON'T
-var conn = "Server=prod;Password=hunter2";
 db.Database.ExecuteSqlRaw("SELECT * FROM orders WHERE id = '" + id + "'");
+// log.LogDebug("Receipt {FileName} stored for {Email}", fileName, email);
 ```

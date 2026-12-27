@@ -1,0 +1,58 @@
+# Engineering conformance ledger for this fork (ES-038).
+# It records evidence and open deviations; it never changes a requirement.
+# A clause that is not listed is unknown, and unknown is never conformance.
+
+standard_version: "6.2"
+repository: JDetmar/dotnet-agent-kit
+owner: JDetmar
+updated: 2026-12-23
+
+clauses:
+  ES-017:
+    status: deviation
+    obligations:
+      - obligation: Third-party CI actions use immutable commit references
+        status: deviation
+        deviation: DEV-001
+      - obligation: Protocol servers are pinned to the most immutable reference supported
+        status: compliant
+        evidence:
+          - .mcp.json pins CWM.RoslynNavigator to an exact version, and validate.yml checks the pin.
+  ES-013:
+    status: deviation
+    deviation: DEV-002
+  ES-016:
+    status: deviation
+    deviation: DEV-003
+
+deviations:
+  - id: DEV-001
+    kind: gap
+    clauses: [ES-017]
+    obligations: [Third-party CI actions use immutable commit references]
+    summary: Every workflow references its actions by tag, as upstream does.
+    consequence: A moved tag would run unreviewed code in CI.
+    compensating_controls: None recorded. Actions is enabled on the fork and allows all actions.
+    owner: JDetmar
+    opened: 2026-12-23
+    disposition: Pin each action to a commit SHA, or disable Actions on the fork, before the first push to main.
+  - id: DEV-002
+    kind: gap
+    clauses: [ES-013]
+    obligations: [Toolchains and dependencies resolve from pinned inputs]
+    summary: The MCP server has exact direct versions but no packages.lock.json or pinned SDK for its build.
+    consequence: Transitive packages and the SDK patch level can change between builds.
+    compensating_controls: This fork uses upstream's published package and does not release its own build.
+    owner: JDetmar
+    opened: 2026-12-23
+    disposition: Add lock files and a global.json if this fork ever builds the server for use.
+  - id: DEV-003
+    kind: gap
+    clauses: [ES-016]
+    obligations: [Dependency update discovery and vulnerability scanning are automated]
+    summary: Dependabot alerts are off and no workflow scans for vulnerable packages.
+    consequence: A newly disclosed vulnerable package goes unnoticed until someone builds the starter, where NuGet audit fails the build, or scans by hand.
+    compensating_controls: A manual scan on 2026-12-23 found none in the MCP server and two in the starter (CVE-2026-128145, CVE-2026-142212), both now pinned to patched versions.
+    owner: JDetmar
+    opened: 2026-12-23
+    disposition: Turn on Dependabot alerts for the fork.

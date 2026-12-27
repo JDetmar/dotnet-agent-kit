@@ -55,7 +55,7 @@ Analyze the current directory to determine if this is an existing or greenfield 
 1. **Domain complexity** — CRUD-heavy, moderate business rules, or rich domain?
 2. **Team size** — Solo, small team, or large team?
 3. **Module boundaries** — Single deployable or multiple bounded contexts?
-4. **Existing patterns** — (existing projects only) Detect conventions via `instinct-system` skill
+4. **Existing patterns** — (existing projects only) Detect conventions by reading one existing feature end to end; they win over the kit's defaults
 
 → Recommend modular slices (the default for business apps) unless the answers point to single-project VSA, Clean Architecture, or DDD; give the rationale.
 
@@ -64,7 +64,7 @@ Analyze the current directory to determine if this is an existing or greenfield 
 - Distribution: dotnet tool (`PackAsTool`), Native AOT binary per OS (`native-aot`), or file-based script?
 - Needs DI/config/HTTP? → Generic Host inside the command action
 
-**Desktop** — skip web architecture questions; load `desktop-mvvm` (its `references/avalonia.md` for Avalonia):
+**Desktop** — skip web architecture questions; ask the user to type `/desktop-mvvm` (its `references/avalonia.md` for Avalonia):
 - Target OSes? (Windows-only → WPF is fine; macOS/Linux → Avalonia)
 - Native AOT / trimming wanted? (Avalonia only — WPF/WinForms don't support trimming)
 
@@ -121,15 +121,15 @@ Plugins cannot ship always-loaded rules. The kit's session hook adds a short dig
   Don't add a project .mcp.json for it; just check `dotnet --version` is 10 or later
 → For existing projects:
   - Verify the solution file is discoverable
-  - Run a quick health check to establish baseline
-  - Report: "Project initialized. Run /verify health to see your baseline."
+  - Run `dotnet build` and note existing errors and warnings
+  - Report: "Project initialized. Run /dotnet-audit to check the existing code."
 → For greenfield projects:
   - Verify dotnet build succeeds on the scaffolded solution
   - Report: "Project created. Run /scaffold to add your first feature."
     (console/desktop: "Add your first command / view model.")
 ```
 
-**Skills invoked:** `architecture-advisor`, `instinct-system`; console/desktop: `console-cli`, `desktop-mvvm`, `native-aot`
+**Skills invoked:** `architecture-advisor`; console: `console-cli`. Typed by the user: `/desktop-mvvm`, `/native-aot`
 **Agents:** none (the skills above carry the guidance)
 
 ## Example — Existing Project
@@ -152,7 +152,7 @@ Claude: Detected:
   Recommendation: modular slices (one module per business area)
   Generated: ./CLAUDE.md (MyApp + modular slices + PostgreSQL + JWT)
   Copy the kit's 8 rules into .claude/rules/? > Yes → 8 copied
-  Run /verify health to see your baseline.
+  Run /dotnet-audit to check the existing code.
 ```
 
 ## Example — Greenfield Project
@@ -185,6 +185,5 @@ Claude: No .sln or .csproj found. Let's set up a new project.
 
 ## Related
 
-- `/spec` — Spec and plan before building features
-- `/verify health` — Assess project health after init
+- `/dotnet-audit` — Find defects in the existing code after init
 - `/scaffold` — Scaffold features using the chosen architecture

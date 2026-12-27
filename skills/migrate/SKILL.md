@@ -1,12 +1,12 @@
 ---
 name: migrate
 description: >
-  Safe migration workflow with rollback for EF Core schema migrations, .NET
+  Safe expand/contract workflow for EF Core schema migrations, plus .NET
   version upgrades and NuGet packages (`/migrate packages`: outdated, CVEs,
   licence traps like MediatR v13+). Use for "add migration", "update database",
   "schema change", ".NET upgrade", "outdated packages", "nuget audit". Do NOT
   use for entity or query design (use ef-core) or a full security scan (use
-  /verify security).
+  /dotnet-audit security).
 ---
 
 # /migrate
@@ -17,16 +17,16 @@ The single migration workflow for three change types, with EF Core schema
 migrations as the primary flow:
 
 1. **EF Core schema** — review pending model changes, generate a descriptively
-   named migration, review the SQL for data loss and locking risks, apply with
-   a documented rollback path.
+   named migration, review the SQL for data loss and locking risks, and ship
+   destructive steps in a later deploy (expand/contract, forward-only).
 2. **.NET version upgrade** — phased TFM/SDK/package upgrade with verification
    at each phase.
 3. **NuGet packages** (`/migrate packages`) — outdated, vulnerable, and
    commercial-licence audit, then incremental one-package-at-a-time updates so
    breakage is always attributable.
 
-Shared principles: verify before applying, rollback plan always, test after
-every step, one logical change per migration.
+Shared principles: the repository's own migration rules win, verify before
+applying, plan recovery first, test every step, one logical change per migration.
 
 ## When
 
@@ -62,7 +62,7 @@ find_references(symbolName: property)     -- assess downstream query impact
 ```
 
 Confirm the change is one logical unit. If not, split into multiple migrations —
-mixed migrations make rollback all-or-nothing.
+mixed migrations can only succeed or fail together.
 
 **Step 3: Generate migration**
 
@@ -90,33 +90,43 @@ Flag and report:
 - **ALTER on large tables** — warn about lock duration
 - **New non-nullable columns** — need defaults for existing rows
 
-If data must survive a rename/retype, use a multi-step migration with raw SQL:
+Old and new code run side by side during a deploy, so never rename or retype in
+place. Split it across deploys (expand/contract); a plain removal starts at step 4:
+
+1. **Expand** — add the new nullable column; the app writes both, reads the old one.
+2. **Backfill** — once every older instance is gone, copy existing rows in batches.
+3. **Switch** — next deploy: read the new column, still write both. Make the new one
+   `NOT NULL` once no row is null, and give it the old one's unique index, check
+   constraints and foreign key.
+4. **Stop using** — next deploy: unmap the old property. EF scaffolds a `DropColumn`:
+   replace it with an `AlterColumn` that gives the old column a default, so inserts
+   that omit it succeed and older instances never read a null. In the same migration,
+   drop the old column's unique index, check constraints and foreign key, or that
+   repeated default breaks them. EF scaffolds the drop of an index it maps; remove a
+   check constraint from the model yourself.
+5. **Contract** — a later deploy, once no running version maps it: drop the column.
 
 ```csharp
 protected override void Up(MigrationBuilder migrationBuilder)
 {
+    // Deploy 1, expand only. No DropColumn or RenameColumn here.
     migrationBuilder.AddColumn<string>("ContactEmail", "Customers", nullable: true);
-    migrationBuilder.Sql("UPDATE \"Customers\" SET \"ContactEmail\" = \"Email\"");
-    migrationBuilder.AlterColumn<string>("ContactEmail", "Customers", nullable: false);
-    migrationBuilder.DropColumn("Email", "Customers");
 }
 ```
 
-**Step 5: Apply and verify**
+**Step 5: Apply locally and verify** (production uses the reviewed script)
 
 ```bash
 dotnet ef database update --project <Infra> --startup-project <Api>
 dotnet build && dotnet test   # integration tests catch schema mismatches
 ```
 
-**Step 6: Document rollback**
+**Step 6: Document recovery**
 
-```bash
-dotnet ef database update <PreviousMigrationName> --project <Infra> --startup-project <Api>
-dotnet ef migrations remove --project <Infra> --startup-project <Api>   # if unapplying from code
-```
-
-Never modify a migration that is already applied — create a new one.
+Production rolls forward: ship a corrective migration. Because each step is
+backward compatible, the previous app version still runs on the new schema.
+Reverting to an older migration is for a local database only. Never modify a
+migration that is already applied — create a new one.
 
 ### Flow B: .NET Version Upgrade
 
@@ -180,13 +190,11 @@ Claude: Checking migration state...
 
   Applying migration... Done. Build: green. Tests: 34/34 passed.
 
-  Rollback (if needed):
-  dotnet ef database update AddOrderTable --project src/Infrastructure --startup-project src/Api
+  Recovery: additive change, so the previous app version keeps working. Roll forward.
 ```
 
 ## Related
 
 - `ef-core` — entity configuration, query patterns, migration internals
-- `/verify` — full verification pipeline after migration work
-- `/wrap-up checkpoint` — commit a safe state before risky migrations
+- `/dotnet-audit code` — finds bulk updates that bypass `SaveChanges`, and half-finished writes
 - `knowledge/package-recommendations.md` — vetted packages and licensing detail

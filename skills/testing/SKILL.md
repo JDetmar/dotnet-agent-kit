@@ -4,14 +4,13 @@ description: >
   Testing for .NET 10: xUnit v3, WebApplicationFactory, Testcontainers, Verify
   snapshots, bUnit, FakeTimeProvider, property-based (CsCheck), Aspire test
   (DistributedApplicationTestingBuilder), BenchmarkDotNet. Use for "xUnit",
-  "integration test", "Testcontainers", "snapshot test", "bUnit". Do NOT use for
-  test-first red-green-refactor (use tdd), looping until tests pass (use
-  build-fix), or the pre-PR gate (use verify).
+  "integration test", "Testcontainers", "snapshot test", "bUnit". Also for "write
+  the test first" and "TDD". Do NOT use for CI pipelines (use ci-cd).
 ---
 
 # Testing (.NET 10)
 
-Property-based testing (CsCheck, FsCheck), Aspire end-to-end tests with `DistributedApplicationTestingBuilder`, and BenchmarkDotNet live in `references/advanced-testing.md`.
+Property-based testing (CsCheck, FsCheck), Aspire end-to-end tests with `DistributedApplicationTestingBuilder`, and BenchmarkDotNet live in `references/advanced-testing.md`. Check the test project's xUnit version first: the samples are v3, and v2's `IAsyncLifetime` returns `Task`. Don't upgrade it as a side effect.
 
 ## Core Principles
 
@@ -25,13 +24,13 @@ Property-based testing (CsCheck, FsCheck), Aspire end-to-end tests with `Distrib
 ### xUnit v3 Basics
 
 ```csharp
-public class OrderServiceTests
+public class OrderServiceTests(DatabaseFixture fixture) : IClassFixture<DatabaseFixture>
 {
     [Fact]
     public async Task CreateOrder_WithValidItems_ReturnsSuccessResult()
     {
         // Arrange
-        var db = CreateInMemoryDb();
+        await using var db = fixture.CreateDbContext(); // your fixture over the Testcontainers database below
         var clock = new FakeTimeProvider(new DateTimeOffset(2025, 1, 15, 0, 0, 0, TimeSpan.Zero));
         var service = new OrderService(db, clock);
         var request = new CreateOrderRequest("customer-1", [new("product-1", 2)]);

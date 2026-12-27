@@ -1,6 +1,6 @@
 # Claude Code Workflow for .NET
 
-Practical habits for working with Claude Code on a .NET solution. This is a guide for people, not a skill: the kit does not load it into context. Related skills: `plan`, `verify`, `instinct-system`.
+Practical habits for working with Claude Code on a .NET solution. This is a guide for people, not a skill: the kit does not load it into context.
 
 ## 1. Run parallel sessions with git worktrees
 
@@ -29,7 +29,7 @@ Tips:
 
 For any task touching 3 or more files, or involving an architecture decision:
 
-1. Enter plan mode (Shift+Tab twice, or the `plan` skill).
+1. Enter plan mode (Shift+Tab twice).
 2. Give full context: the goal, the constraints, the architecture in use.
 3. Challenge the plan: edge cases, migration impact, service lifetimes.
 4. Switch to normal mode and let Claude execute.
@@ -50,7 +50,7 @@ dotnet test
 dotnet format --verify-no-changes
 ```
 
-With the Roslyn MCP, `get_diagnostics` is a faster check after each edit than a full build. The `verify` skill runs the full pipeline (build, analyzers, antipatterns, tests, security, format, diff review) with PASS/FAIL per phase.
+With the Roslyn MCP, `get_diagnostics` is a faster check after each edit than a full build. `/dotnet-audit` looks for the defects a green build does not show.
 
 Useful prompts:
 
@@ -95,7 +95,7 @@ Catches formatting problems at write time, so CI never fails on style. `.claude/
 }
 ```
 
-`|| true` keeps a failed format (for example on a non-C# file) from blocking Claude. The kit already ships format, bash-guard and restore hooks in `hooks/`; add your own only for project-specific needs.
+`|| true` keeps a failed format (for example on a non-C# file) from blocking Claude. The kit already ships format and restore hooks in `hooks/`; add your own only for project-specific needs.
 
 ### Pre-allow safe dotnet commands
 
@@ -115,19 +115,7 @@ Catches formatting problems at write time, so CI never fails on style. `.claude/
 
 Check the file into git so the team shares it. Keep `dotnet ef database update`, `dotnet nuget push` and anything that touches a shared environment on the prompt list.
 
-## 5. Use the specialist agents
-
-The kit ships specialist agents (see `agents/`). Route to them before writing your own:
-
-```
-Run the code-reviewer agent on my changes before I open the PR.
-Have refactor-cleaner simplify the files I just modified.
-Send the failing CI log to build-error-resolver.
-```
-
-For workflows the kit does not cover, add a project agent in `.claude/agents/`: a markdown file with a role, a numbered job list, and a required report format. Keep one concern per agent so its output stays reviewable.
-
-## 6. Treat context as a budget
+## 5. Treat context as a budget
 
 A typical `.cs` file costs 500 to 2000 tokens. Fifty file reads can use a large share of the window, and quality drops as it fills.
 
@@ -168,9 +156,9 @@ Do not preload skills "just in case". Load `modern-csharp` when you start writin
 
 To measure what the MCP server actually saves, see "Measuring token savings" in `mcp/CWM.RoslynNavigator/README.md`.
 
-## 7. Compound your knowledge
+## 6. Compound your knowledge
 
-After any correction, have Claude write a generalized rule into `CLAUDE.md` or `MEMORY.md` so the mistake does not return. The `instinct-system` skill describes capture, generalization and periodic audits.
+After any correction, have Claude write a generalized rule into `CLAUDE.md` or `MEMORY.md` so the mistake does not return.
 
 ## Quick reference
 

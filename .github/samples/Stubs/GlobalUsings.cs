@@ -28,3 +28,4 @@ global using Microsoft.AspNetCore.HttpOverrides;
 global using Microsoft.AspNetCore.Http.Features;
 global using Microsoft.AspNetCore.Mvc;
 global using Microsoft.AspNetCore.RateLimiting;
+global using Microsoft.Extensions.Http.Resilience;

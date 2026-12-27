@@ -6,6 +6,7 @@ description: >
   dispatching; Avalonia 12 in references/avalonia.md. Use for "MVVM",
   "ViewModel", "WPF", "Avalonia", "AXAML", "RelayCommand". Do NOT use for
   command-line tools (use console-cli) or web APIs (use minimal-api).
+disable-model-invocation: true
 ---
 
 # Desktop MVVM (.NET 10, CommunityToolkit.Mvvm)

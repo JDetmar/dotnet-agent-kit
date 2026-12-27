@@ -9,7 +9,7 @@ body:
       label: Area
       options:
         - Hook (pre-bash guard, format, slop guard, session start)
-        - Workflow skill (/verify, /scaffold, /dotnet-init, ...)
+        - Workflow skill (/dotnet-audit, /scaffold, /migrate, ...)
         - Roslyn MCP server (CWM.RoslynNavigator)
         - Plugin install or update
         - Something else

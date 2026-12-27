@@ -1,24 +1,27 @@
 ---
 alwaysApply: true
 description: >
-  C# 14 style defaults: file-scoped namespaces, primary constructors, records,
-  sealed and internal by default, collection expressions, pattern matching.
+  C# style: .editorconfig and analyzers decide, modern C# 14 in new files,
+  no drive-by syntax conversions, null safety, precise types, async and lifetimes.
 ---
 
 # C# Coding Style
 
-- **File-scoped namespaces, one type per file, file name = type name.** Less nesting, and a type is always where its name says.
-- **Primary constructors for DI; no `_field = field` assignments.** The parameter is the field.
-- **Records for DTOs, requests, responses and value objects.** Immutability and value equality for free.
-- **`sealed` unless designed for inheritance; `internal` unless something outside the project needs it.** Smaller API surface, and the JIT can devirtualize.
-- **Collection expressions (`[1, 2, 3]`) over `new List<T> { }` / `Array.Empty<T>()`.** Shorter and the compiler picks the best construction.
-- **Switch expressions and `is` patterns over if-else chains on type or value.** Exhaustiveness checks catch missed cases.
-- **`Async` suffix on every method returning `Task`/`ValueTask`.** Makes a missing `await` visible at the call site.
-- **`var` when the right-hand side shows the type; explicit type when it doesn't.**
-- **Never block on async (`.Result`, `.Wait()`, `GetAwaiter().GetResult()`).** It starves the thread pool and deadlocks.
+- **`.editorconfig` and analyzers own style, including `var`; follow them and match the file you are editing.** Style that a tool can check belongs in the build, not in a review.
+- **In new files write modern C#: file-scoped namespaces, one type per file, primary constructors for DI, collection expressions, switch expressions and patterns.** Use only what the project's `LangVersion` supports.
+- **Never convert existing code to newer syntax inside an unrelated change.** It hides the real change; propose a separate `dotnet format` pass (ES-010).
+- **Records for new DTOs, requests, responses and value objects.** Check model binding and validation attributes before converting an existing class.
+- **New classes are `sealed` unless designed for inheritance, and `internal` unless another project uses them.** Smaller surface, fewer accidental dependencies.
+- **Parse untrusted input into precise types and make illegal states unrepresentable.** (ES-021)
+- **`Async` suffix on methods returning `Task`/`ValueTask`, except controller actions and tests.** MVC strips the suffix from action names, and tests are named for behaviour.
+- **Keep nullable reference types on, and fix a warning at its source; every `!` needs a reason the compiler can't see.** Prefer `required` members and a check at the boundary.
+- **Never block on async (`.Result`, `.Wait()`, `GetAwaiter().GetResult()`), write `async void` outside event handlers, or leave a `Task` unobserved.** It starves the thread pool, crashes the process or loses the exception.
+- **Never let a singleton hold a scoped service, or run two operations at once on one `DbContext`.** Create a scope per unit of work with `IServiceScopeFactory`.
+- **Dispose what you create with `using` / `await using`, and never dispose what DI injected.**
+- **Names reveal intent; comments explain why, not what.** (ES-033)
 
 ```csharp
-// DO
+// DO, in a new file
 internal sealed class OrderService(AppDbContext db, TimeProvider clock)
 {
     public async Task<Order?> GetAsync(Guid id, CancellationToken ct) =>
@@ -26,10 +29,5 @@ internal sealed class OrderService(AppDbContext db, TimeProvider clock)
 }
 
 // DON'T
-public class OrderService
-{
-    private readonly AppDbContext _db;
-    public OrderService(AppDbContext db) { _db = db; }
-    public Order Get(Guid id) => _db.Orders.FindAsync(id).Result;
-}
+public Order Get(Guid id) => _db.Orders.FindAsync(id).Result;
 ```

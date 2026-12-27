@@ -39,20 +39,14 @@ CATEGORIES: dict[str, list[str]] = {
     "Security": ["resource-authorization", "api-hardening", "rate-limiting"],
     "Data and messaging": ["ef-core", "caching", "messaging"],
     "Resilience and observability": ["resilience", "logging", "opentelemetry"],
-    "Testing": ["testing", "tdd"],
+    "Testing": ["testing"],
     "Build, deploy and runtime": ["docker", "ci-cd", "aspire", "native-aot"],
     "Desktop and console": ["console-cli", "desktop-mvvm"],
     "Workflows": [
         "dotnet-init",
-        "spec",
         "scaffold",
-        "verify",
-        "build-fix",
-        "code-review",
-        "de-sloppify",
+        "dotnet-audit",
         "migrate",
-        "wrap-up",
-        "instinct-system",
     ],
 }
 

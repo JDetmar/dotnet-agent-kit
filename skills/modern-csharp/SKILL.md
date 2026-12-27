@@ -6,7 +6,8 @@ description: >
   literals. Use for any new C# code, "modern C#", "C# 14", "primary
   constructor", "collection expression", or modernizing old code. Do NOT use for
   DI registration (use dependency-injection), error handling (use
-  error-handling), or bulk cleanup (use de-sloppify).
+  error-handling), or finding defects in existing code (use
+  dotnet-audit).
 ---
 
 # Modern C# (C# 14 / .NET 10)
@@ -135,6 +136,49 @@ if (order.IsHighValue) { /* ... */ }
 
 Classic `this`-parameter extension methods still work and coexist — use extension blocks when you need properties or several members on the same receiver.
 
+### Null Safety
+
+Nullable reference types are only as good as the annotations. State what can be missing,
+and check it once, where data enters.
+
+```csharp
+// The compiler makes every caller supply Email; Phone is honestly optional
+public sealed record ContactRequest
+{
+    public required string Email { get; init; }
+    public string? Phone { get; init; }
+}
+
+// Tell the compiler what a guard proves, instead of writing ! at every call site
+public static bool TryNormalize([NotNullWhen(true)] string? input, [NotNullWhen(true)] out string? email)
+{
+    email = string.IsNullOrWhiteSpace(input) ? null : input.Trim().ToLowerInvariant();
+    return email is not null;
+}
+```
+
+JSON input can still put `null` in a non-nullable property. Set
+`JsonSerializerOptions.RespectNullableAnnotations`, or validate.
+
+### Async and Disposal
+
+```csharp
+// await inside the using block: returning the task would dispose the stream first
+public static async Task<Invoice?> ReadAsync(string path, CancellationToken ct)
+{
+    await using var stream = File.OpenRead(path);
+    return await JsonSerializer.DeserializeAsync<Invoice>(stream, cancellationToken: ct);
+}
+
+// Bounded parallelism, with the token passed on
+public static Task ReadAllAsync(IEnumerable<string> paths, CancellationToken ct) =>
+    Parallel.ForEachAsync(paths, new ParallelOptions { MaxDegreeOfParallelism = 8, CancellationToken = ct },
+        async (path, token) => await ReadAsync(path, token));
+```
+
+`skills/dotnet-audit/references/code.md` lists the async, lifetime, EF Core and null
+mistakes that compile cleanly, with how each one fails.
+
 ### C# 15 (requires net11.0)
 
 > **Requires `net11.0` / C# 15.** Do not generate these in `net10.0` projects; they will not compile. C# 14 stays the baseline. Move to net11.0 only when you need unions or runtime async (see `knowledge/dotnet-whats-new.md`).
@@ -250,5 +294,7 @@ var orders = new List<Order>();
 | Slicing strings/arrays | `Span<T>` |
 | Type checking + extraction | Pattern matching with `is` / `switch` |
 | Enforced initialization | `required` modifier |
+| A value that may be missing | Nullable type, checked once at the boundary; never `!` to silence a warning |
+| Many async calls over a list | `Parallel.ForEachAsync` with a limit, not an unbounded `Task.WhenAll` |
 | Adding methods to external types | Extension members |
 | Closed set of cases (net11.0 only) | C# 15 `union` or `closed` hierarchy |
