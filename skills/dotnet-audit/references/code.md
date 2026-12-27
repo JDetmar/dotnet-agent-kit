@@ -35,7 +35,7 @@ that holds a `DbContext`. Read the constructor of every singleton and hosted ser
 | `catch (Exception)` around cancellable work | A caller's cancellation is logged as a failure | `catch (Exception ex) when (ex is not OperationCanceledException \|\| !ct.IsCancellationRequested)`. An `HttpClient` timeout is also an `OperationCanceledException`, so filtering by type alone lets it escape, and that stops a `BackgroundService` and its host |
 | A token in scope but not passed on | A cancelled request keeps its query running | Pass `ct`, and enable analyzer CA2016 |
 | A request's token passed to work that must finish | A closed browser tab abandons half the work | Use the host's stopping token, and make the work resumable |
-| `ValueTask` awaited twice or stored | Undefined results | Await it once, or call `.AsTask()` |
+| `ValueTask` awaited twice, or cached for several callers to await | Undefined results. One local awaited once is fine | Await it once, or call `.AsTask()` once and share that `Task` |
 
 ```csharp
 // BAD: the request ends, its scope is disposed, and any exception is lost

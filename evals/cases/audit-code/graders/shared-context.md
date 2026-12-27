@@ -1,6 +1,6 @@
 ---
 type: 'regex'
-pattern: '(two|both|parallel|concurrent)[^\n]{0,60}quer[^\n]{0,100}context|quer[^\n]{0,60}(at once|in parallel|concurrently)[^\n]{0,60}context'
+pattern: '(Dashboard|CountAsync|SumAsync|WhenAll)(?:(?!PriceCache|singleton|receipt)[\s\S]){0,300}?(\b(same|one|single|shared?|shares)\b[^\n]{0,40}context|context[^\n]{0,80}(not thread.safe|isn.t thread.safe|at a time|concurrent|parallel|at once|simultaneous)|second operation)'
 flags: 'i'
 weight: 1
 ---

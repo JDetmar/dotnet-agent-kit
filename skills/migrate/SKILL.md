@@ -96,10 +96,14 @@ place. Split it across deploys (expand/contract); a plain removal starts at step
 1. **Expand** — add the new nullable column; the app writes both, reads the old one.
 2. **Backfill** — once every older instance is gone, copy existing rows in batches.
 3. **Switch** — next deploy: read the new column, still write both. Make the new one
-   `NOT NULL` once no row is null.
+   `NOT NULL` once no row is null, and give it the old one's unique index, check
+   constraints and foreign key.
 4. **Stop using** — next deploy: unmap the old property. EF scaffolds a `DropColumn`:
    replace it with an `AlterColumn` that gives the old column a default, so inserts
-   that omit it succeed and older instances never read a null.
+   that omit it succeed and older instances never read a null. In the same migration,
+   drop the old column's unique index, check constraints and foreign key, or that
+   repeated default breaks them. EF scaffolds the drop of an index it maps; remove a
+   check constraint from the model yourself.
 5. **Contract** — a later deploy, once no running version maps it: drop the column.
 
 ```csharp
