@@ -87,8 +87,12 @@ internal sealed class CorrelationIdMiddleware(RequestDelegate next)
 
     public async Task InvokeAsync(HttpContext context)
     {
-        var correlationId = context.Request.Headers[Header].FirstOrDefault()
-            ?? Guid.NewGuid().ToString("N");
+        // The header is caller input: accept only a short, plain ID
+        var incoming = context.Request.Headers[Header].ToString();
+        var correlationId = incoming.Length is > 0 and <= 64
+            && incoming.All(c => char.IsAsciiLetterOrDigit(c) || c == '-')
+                ? incoming
+                : Guid.NewGuid().ToString("N");
 
         context.Response.Headers[Header] = correlationId;
 
@@ -103,7 +107,7 @@ internal sealed class CorrelationIdMiddleware(RequestDelegate next)
 app.UseMiddleware<CorrelationIdMiddleware>();
 ```
 
-Why middleware: the property is pushed once and attaches to every event in the request scope, with no per-call-site plumbing. `LogContext` needs `.Enrich.FromLogContext()`. Forward the same header on outgoing `HttpClient` calls with a `DelegatingHandler` (see **httpclient-factory**). Without Serilog, `logger.BeginScope(new Dictionary<string, object> { ["CorrelationId"] = id })` does the same job.
+Why middleware: the property is pushed once and attaches to every event in the request scope, with no per-call-site plumbing. `LogContext` needs `.Enrich.FromLogContext()`. Forward the same header on outgoing `HttpClient` calls with a `DelegatingHandler` (see `references/httpclient-factory.md` in the **resilience** skill). Without Serilog, `logger.BeginScope(new Dictionary<string, object> { ["CorrelationId"] = id })` does the same job.
 
 ### Health Checks
 
@@ -133,7 +137,7 @@ Why two endpoints: liveness failing means "restart me"; readiness failing means 
 
 | Level | Use for | Where enabled |
 |-------|---------|---------------|
-| Debug | Diagnostic detail, payload dumps | Development only |
+| Debug | Diagnostic detail: branches taken, counts, timings. Never payloads | Development only |
 | Information | Business events: order placed, job completed | Dev and staging; production via namespace overrides |
 | Warning | Recoverable anomalies: retry fired, fallback used | Everywhere, production default |
 | Error | Failed operations needing attention | Everywhere |
@@ -159,9 +163,14 @@ logger.LogInformation("Order {OrderId} created for {CustomerId}", orderId, custo
 // BAD: credentials and PII in logs
 logger.LogInformation("Login: {Email} with password {Password}", email, password);
 
-// GOOD: identifiers only; emails, names, IPs, and tokens stay at Debug in development
+// BAD: a lower level does not make it safe
+logger.LogDebug("Login payload: {@Request}", request);
+
+// GOOD: identifiers only, at every level
 logger.LogInformation("User {UserId} logged in", userId);
 ```
+
+Why no exception for Debug: a level is one setting away from being on in production, and development logs get shared, shipped to Seq and pasted into tickets. An exception message can carry input too, so do not put user data in the exceptions you throw.
 
 ### One Endpoint for Every Probe
 

@@ -120,7 +120,7 @@ app.UseSerilogRequestLogging(options =>
 });
 ```
 
-A user ID is acceptable at Information; email, name, IP address, and tokens are not.
+A user ID is acceptable; email, name, IP address, and tokens are not, at any level.
 
 ## Destructuring
 
@@ -236,7 +236,7 @@ logger.LogInformation("Request {Method} {Path}", request.Method, request.Path.Va
 ### Verbose Levels in Production
 
 ```json
-// BAD: Debug in production floods storage and may leak payloads
+// BAD: Debug in production floods storage and buries the signals
 { "Serilog": { "MinimumLevel": { "Default": "Debug" } } }
 
 // GOOD: Warning default, Information only for your own namespaces

@@ -69,7 +69,7 @@ The format, restore and slop-guard scripts are Claude Code hooks (auto-run via `
 |-------------|-------|----------|
 | `pre-bash-guard.sh` | Optional — PreToolUse (Bash), not wired in this fork | Guards against dangerous bash commands |
 | `post-edit-format.sh` | Claude Code hook — PostToolUse (Edit/Write) | Runs `dotnet format` on modified files, or CSharpier when the repo uses it |
-| `post-scaffold-restore.sh` | Claude Code hook — PostToolUse (Edit/Write) | Runs `dotnet restore` after .csproj changes |
+| `post-scaffold-restore.sh` | Claude Code hook — PostToolUse (Edit/Write) | Runs `dotnet restore` after .csproj changes and reports changed lock files |
 | `post-edit-slop-guard.sh` | Claude Code hook — PostToolUse (Edit/Write/MultiEdit) | Blocks added `#pragma warning disable` without a reason, skipped tests, `Assert.True(true)`, empty catches, `NotImplementedException` stubs |
 | `pre-commit-format.sh` | Git pre-commit (manual install) | Verifies formatting before commit |
 | `pre-commit-antipattern.sh` | Git pre-commit (manual install) | Scans for antipatterns before commit |

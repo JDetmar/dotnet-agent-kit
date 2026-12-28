@@ -144,8 +144,8 @@ public sealed class OrderService(ILogger<OrderService> logger)
         }
         catch (Exception ex)
         {
-            activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
-            activity?.RecordException(ex);
+            activity?.SetStatus(ActivityStatusCode.Error);
+            activity?.SetTag("error.type", ex.GetType().FullName);
             throw;
         }
     }
@@ -228,6 +228,22 @@ _counter.Add(1, new("user.id", userId));
 _counter.Add(1, new("http.method", "GET"), new("http.status_code", 200));
 ```
 
+### Don't Put Sensitive Data in Telemetry
+
+```csharp
+// BAD — the message and stack trace leave the process with the span
+activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
+activity?.AddException(ex);
+activity?.SetTag("customer.email", customer.Email);
+
+// GOOD — the type says what failed, the ID says where to look
+activity?.SetStatus(ActivityStatusCode.Error);
+activity?.SetTag("error.type", ex.GetType().FullName);
+activity?.SetTag("customer.id", customer.Id);
+```
+
+Exception messages often quote the input that caused them, and a trace backend is one more place that data must be protected and deleted. Use `AddException` only where no exception can carry user data. Logs exported by `.WithLogging()` hold exception messages too, and redaction set up in Serilog does not apply to them.
+
 ### Don't Mix UseOtlpExporter with AddOtlpExporter
 
 ```csharp
@@ -259,6 +275,7 @@ otel.WithMetrics(m => m.AddMeter("MyApp.Custom"));
 | Full observability setup | `AddOpenTelemetry()` with all three signals + `UseOtlpExporter()` |
 | Custom business metrics | `IMeterFactory` + singleton metrics class |
 | Custom trace spans | `ActivitySource` + `StartActivity()` |
+| Failed operation on a span | `SetStatus(Error)` + `error.type`, not the exception message |
 | Local development backend | Aspire Dashboard standalone container |
 | Production backend | OTel Collector as intermediary to Grafana/Datadog/etc. |
 | Sampling in production | `OTEL_TRACES_SAMPLER=parentbased_traceidratio` with 10% ratio |
