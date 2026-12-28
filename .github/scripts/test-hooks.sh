@@ -8,6 +8,8 @@
 #   post-edit-slop-guard.sh : blocks added shortcuts (pragma, Skip, empty catch...),
 #                          ignores old violations, honors CWM_SLOP_GUARD=warn|off
 #   post-edit-format.sh  : must not hang on Windows paths (drive-root walk guard)
+#   post-scaffold-restore.sh : tells Claude which lock files a restore changed, and
+#                          that it failed; quiet otherwise; honors CWM_RESTORE=off
 #   pre-bash-guard.sh    : benign command  -> exit 0
 #                          force push      -> exit 2, reason on stderr
 #                          payload that merely MENTIONS "reset --hard" in a
@@ -502,6 +504,91 @@ slop_case 0 "CWM_SLOP_GUARD=off disables the hook" src/Foo.cs "$BASE_CS" "$SLOP_
 slop_case 2 "slop-guard writes the reason to stderr when blocking" src/Foo.cs "$BASE_CS" "$SLOP_BAD"
 if ! grep -q 'swallowed exception' "$WORKDIR/se"; then
   fail "slop-guard block message missing from stderr"
+fi
+
+echo ""
+echo "=== post-scaffold-restore.sh ==="
+
+# A stand-in for dotnet, so the test needs no SDK and no network. RESTORE_FAKE
+# picks what the restore does; every call is counted in $WORKDIR/restore-calls.
+mkdir -p "$WORKDIR/fakebin"
+cat >"$WORKDIR/fakebin/dotnet" <<'FAKE'
+#!/usr/bin/env bash
+echo "$*" >>"$RESTORE_CALLS"
+case "$RESTORE_FAKE" in
+  changes) echo '{"v":2}' >"A/packages.lock.json"; echo '{"v":2}' >"My Lib/packages.lock.json" ;;
+  fails) echo '{"v":3}' >"My Lib/packages.lock.json"
+         echo 'A.csproj : error NU1102: Unable to find package "Nope" in C:\feed'; exit 1 ;;
+esac
+FAKE
+chmod +x "$WORKDIR/fakebin/dotnet"
+
+# restore_case <fake> <edited file> [VAR=value]: run the hook in a fresh repo.
+# Output lands in $WORKDIR/ro, the exit code in $RC.
+restore_case() {
+  local fake="$1" file="$2"
+  shift 2
+  rm -rf "$WORKDIR/restore" "$WORKDIR/restore-calls"
+  mkdir -p "$WORKDIR/restore/A" "$WORKDIR/restore/My Lib"
+  : >"$WORKDIR/restore-calls"
+  (
+    cd "$WORKDIR/restore" || exit 1
+    git init -q .
+    echo '<Project />' >A/A.csproj
+    echo '<Solution />' >App.slnx
+    echo '{"v":1}' >A/packages.lock.json
+    echo '{"v":1}' >"My Lib/packages.lock.json"
+  )
+  printf '{"tool_input":{"file_path":"%s"}}' "$file" >"$WORKDIR/rp.json"
+  RC=0
+  (
+    cd "$WORKDIR/restore" || exit 1
+    env PATH="$WORKDIR/fakebin:$PATH" RESTORE_FAKE="$fake" RESTORE_CALLS="$WORKDIR/restore-calls" "$@" \
+      bash "$HOOKS_DIR/post-scaffold-restore.sh" <"$WORKDIR/rp.json"
+  ) >"$WORKDIR/ro" 2>"$WORKDIR/re" || RC=$?
+}
+HOOKS_DIR="$PWD/hooks"
+
+# restore_note <text>...: the output is PostToolUse JSON whose note has every text.
+# Claude does not see plain stdout from a PostToolUse hook, so JSON is the point.
+restore_note() {
+  python3 - "$WORKDIR/ro" "$@" <<'PY' 2>/dev/null
+import json, sys
+out = json.load(open(sys.argv[1], encoding="utf-8"))["hookSpecificOutput"]
+assert out["hookEventName"] == "PostToolUse"
+assert all(text in out["additionalContext"] for text in sys.argv[2:])
+PY
+}
+
+restore_case changes "$WORKDIR/restore/A/A.csproj"
+if [ "$RC" -eq 0 ] && restore_note "A/packages.lock.json" "My Lib/packages.lock.json"; then
+  pass "restore names every lock file it changed"
+else
+  fail "restore did not name the changed lock files (exit $RC): $(cat "$WORKDIR/ro")"
+fi
+restore_case fails "$WORKDIR/restore/A/A.csproj"
+if [ "$RC" -eq 0 ] && restore_note "failed" "NU1102" "My Lib/packages.lock.json"; then
+  pass "a failed restore reports the error and the lock file it still changed"
+else
+  fail "a failed restore was not reported (exit $RC): $(cat "$WORKDIR/ro")"
+fi
+restore_case nothing "$WORKDIR/restore/A/A.csproj"
+if [ "$RC" -eq 0 ] && [ -s "$WORKDIR/restore-calls" ] && [ ! -s "$WORKDIR/ro" ]; then
+  pass "restore says nothing when no lock file changed"
+else
+  fail "restore was not run, or not quiet, with no lock file change: $(cat "$WORKDIR/ro")"
+fi
+restore_case changes "$WORKDIR/restore/A/A.csproj" CWM_RESTORE=off
+if [ "$RC" -eq 0 ] && [ ! -s "$WORKDIR/restore-calls" ] && [ ! -s "$WORKDIR/ro" ]; then
+  pass "CWM_RESTORE=off disables the restore"
+else
+  fail "CWM_RESTORE=off still ran a restore"
+fi
+restore_case changes "$WORKDIR/restore/A/Foo.cs"
+if [ "$RC" -eq 0 ] && [ ! -s "$WORKDIR/restore-calls" ]; then
+  pass "restore ignores files that are not a .csproj"
+else
+  fail "restore ran for a .cs file"
 fi
 
 echo ""

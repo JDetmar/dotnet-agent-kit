@@ -13,7 +13,7 @@ Claude works:
 | `session-start.sh` | SessionStart (startup, clear, compact) | In a .NET repo (a `.csproj`, `.fsproj`, `.sln` or `.slnx` within three levels), adds the skill index and a digest of the 8 rules from `session-context.json` (about 2k tokens). Prints nothing elsewhere. `CWM_SESSION_CONTEXT=off` disables it. When the superpowers plugin is enabled (user or project settings), it also adds a rule that leaves process to superpowers and .NET specifics to the kit; `CWM_SUPERPOWERS=off` drops that rule. Regenerate the context with `python3 .github/scripts/generate_session_context.py` |
 | `post-edit-format.sh` | PostToolUse (Edit\|Write) | Queues each edited `.cs` file (a few milliseconds) for `stop-format.sh` |
 | `stop-format.sh` | Stop | When Claude finishes a turn, formats the queued files once, one `dotnet format` (or CSharpier) call per project — see [below](#which-formatter-does-the-post-edit-hook-run) |
-| `post-scaffold-restore.sh` | PostToolUse (Edit\|Write) | Runs `dotnet restore` after `.csproj` changes |
+| `post-scaffold-restore.sh` | PostToolUse (Edit\|Write) | Runs `dotnet restore` after `.csproj` changes, and tells Claude which lock files that changed — see [below](#what-does-the-restore-hook-report) |
 | `post-edit-slop-guard.sh` | PostToolUse (Edit\|Write\|MultiEdit) | Blocks shortcuts in the lines an edit adds to a `.cs` file — see [below](#what-does-the-slop-guard-block) |
 
 ### Which formatter does the post-edit hook run?
@@ -46,6 +46,18 @@ does not compile mid-edit must not interrupt the edit.
 
 Set it in the environment Claude Code starts from, or in the `env` block of a
 project's `.claude/settings.json`.
+
+### What does the restore hook report?
+
+A restore also rewrites `packages.lock.json`, in every project that depends on
+the edited one and sometimes even when it fails. The hook compares the lock
+files before and after, and gives Claude the ones that changed, plus the first
+errors of a failed restore. It says nothing when there is nothing to act on.
+Outside a git repository it reports failures only.
+
+| | |
+|---|---|
+| `CWM_RESTORE=off` | Disable the hook. The restore does not use locked mode, so it downloads a new package as soon as an edit names it; switch it off where a package has to be reviewed first |
 
 ### What does the slop guard block?
 
